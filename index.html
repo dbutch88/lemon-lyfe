@@ -245,6 +245,7 @@ html.navopen,html.navopen body{overflow:hidden}
 #tut .tc.plain{font-weight:inherit;color:inherit}
 #tut .tc.on{background:color-mix(in srgb,var(--tc) 18%,transparent);animation:tcPulse .65s ease-in-out infinite alternate}
 @keyframes tcPulse{from{background:color-mix(in srgb,var(--tc) 10%,transparent)}to{background:color-mix(in srgb,var(--tc) 32%,transparent)}}
+.tfx.oddbox{box-sizing:border-box;border:2px solid #e0a800;border-radius:5px;box-shadow:0 0 8px 1px rgba(255,216,77,.8);animation:tfxTile 1.95s ease forwards}
 .tfx.tilebox{border:3px solid #ffd84d;border-radius:14px;box-shadow:0 0 0 3px #141414,0 0 16px 4px rgba(255,216,77,.85);animation:tfxTile 2.95s ease forwards}
 @keyframes tfxTile{0%{opacity:0;transform:translate(-50%,-50%) scale(1.08)}14%{opacity:1;transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.03)}86%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){#tutfx{display:none}#tut .tc.on{animation:none}}
@@ -3060,7 +3061,7 @@ function tutFx(id){if(id===tfxId)return;tfxId=id;clearInterval(tfxT);const gen=+
         const d=document.createElement('div');d.className='tfx boss';d.style.cssText=`left:${cx}px;top:${cy}px;--rc:${rc}`;d.innerHTML=avatar(charOf(u),crewColor(u),64);L.appendChild(d);setTimeout(()=>d.remove(),1900)}}
     else if(id==='shop'){const order=['sugar','whip','rep'],key=order[Math.floor((k-1)/6)%3];document.querySelectorAll('#tut .tc').forEach(e=>e.classList.toggle('on',e.dataset.tc===key));
       if((k-1)%6===0){const b=tq(`.tiles [data-act="buy"][data-cat="${key}"]`),tile=b&&b.closest('.tile');const r=tile&&tile.getBoundingClientRect();if(r){const bx={left:r.left-4,top:r.top-4,width:r.width+8,height:r.height+8};put(bx,'tilebox','',2950,`width:${bx.width}px;height:${bx.height}px`)}}}
-    else if(id==='odds'){if((k-1)%3)return;const e=tq('.sheet .takeodds strong'),r=e&&e.getBoundingClientRect();if(r){const bx={left:r.left-6,top:r.top-4,width:r.width+12,height:r.height+8};put(bx,'tilebox','',1950,`width:${bx.width}px;height:${bx.height}px;border-radius:8px`)}}
+    else if(id==='odds'){if((k-1)%3)return;const e=tq('.sheet .takeodds strong'),r=e&&e.getBoundingClientRect();if(r){const bx={left:r.left-2,top:r.top-1,width:r.width+4,height:r.height+2};put(bx,'oddbox','',1950,`width:${bx.width}px;height:${bx.height}px`)}}
     else if(id==='stands'){mine.forEach((i,j)=>{if((j+k)%3===0)put(rect(i),'ring','',1500)});put(rect(mine[(k*3)%mine.length]),'cash','$')}
     else if(id==='points'){if((k-1)%8)return;const ms=new Set(mine);let best=0,bi=0;for(let it=0;it<st.corners.length/4;it++){const c=[0,1,2,3].filter(q=>ms.has(it*4+q)).length;if(c>best&&c<4){best=c;bi=it}}
       const four=[0,1,2,3].map(q=>bi*4+q),todo=four.filter(i=>!ms.has(i)),hold=todo.length*600+2600;
