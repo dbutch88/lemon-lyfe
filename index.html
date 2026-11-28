@@ -2956,11 +2956,11 @@ const TSTEPS=[
   {id:'send',el:()=>tqLast('[data-act="submit"]'),done:()=>hasOrder(me)||!!replay||st.day>=2,t:'Here’s your plan for the night. Tap <b>Send Orders</b>. Every Crew Boss plans at the same time, then the night plays out.'},
   {id:'w2',done:()=>!!replay,t:'Night falls on the block…'},
   {id:'rp0',el:()=>tq('[data-act="rp-next"]'),done:()=>!replay||replay.i>=0,t:'Each turn starts with a recap of the night before. Tap <b>Start the Recap</b>.'},
-  {id:'rpa',el:()=>tq('[data-act="rp-next"]'),done:()=>!replay||!!tutKeyEv(),area:()=>[tq('[data-act="rp-mine"]')?.parentElement],also:()=>[...document.querySelectorAll('[data-act="rp-mine"]')],t:'Keep tapping <b>Next</b> to watch each event play out.</p><p>You can select <b>Just Me</b> if you only want to see events related to your crew.'},
+  {id:'rpa',autoRp:true,el:()=>tq('[data-act="rp-next"]'),area:()=>[tq('.rp-sheet')],done:()=>!replay||!!tutKeyEv(),also:()=>[...document.querySelectorAll('[data-act="rp-mine"]')],t:'Sit back and watch each event play out.</p><p>You can select <b>Just Me</b> if you only want to see events related to your crew.'},
   {id:'pz1',delay:3200,enter:()=>{tutM.pzI=replay?replay.i:-1},area:()=>[tq('.rp-sheet')],el:()=>tq('[data-act="rp-next"]'),done:()=>!replay||replay.i!==tutM.pzI,t:()=>tutKeyText()+' Tap <b>Next</b> to keep going.',skipIf:()=>!replay},
-  {id:'rpm',el:()=>tq('[data-act="rp-next"]'),done:()=>!replay||(!!tutKeyEv()&&tutKeyEv()!==tutM.k1),t:'Keep tapping <b>Next</b>.'},
+  {id:'rpm',autoRp:true,el:()=>tq('[data-act="rp-next"]'),area:()=>[tq('.rp-sheet')],done:()=>!replay||(!!tutKeyEv()&&tutKeyEv()!==tutM.k1),t:'Here comes the next one…'},
   {id:'pz2',delay:3200,enter:()=>{tutM.pzI=replay?replay.i:-1},area:()=>[tq('.rp-sheet')],el:()=>tq('[data-act="rp-next"]'),done:()=>!replay||replay.i!==tutM.pzI,t:()=>tutKeyText()+' Tap <b>Next</b> to keep going.',skipIf:()=>!replay},
-  {id:'rpc',el:()=>tq('[data-act="rp-next"]'),done:()=>!replay,t:'Keep tapping <b>Next</b> to the end of the recap.'},
+  {id:'rpc',enter:()=>{if(replay)skipReplay();render()},done:()=>!replay,t:'Skipping to the end of the recap…'},
   {id:'sc',el:()=>tq('[data-act="score-open"]'),done:()=>scoreOpen,t:'Two new corners!</p><p>Let’s see where we stand. Tap the <b>Scores</b>.'},
   {id:'sci',el:()=>tq('.sb-pop')||tq('.scorebar'),t:'You score 1 point per corner, +2 for each <b>Full Intersection</b> (all 4 corners of a crossing), +3 for each <b>Block</b> (four adjacent intersections), and +2 for the <b>Biggest Crew</b>. The first crew to the target score at the end of a night wins.',next:'Got it'},
   {id:'ff1',enter:()=>tutJump(tutCh2),t:'<b>⏩ Fast forward to Turn 6.</b> It’s been rough. Mateo’s Crew has taken over the north side, and you’re down to 6 corners and $20. Time for a comeback.',next:'Let’s turn it around'},
@@ -2979,7 +2979,7 @@ const TSTEPS=[
   {id:'sd2',el:()=>tqLast('[data-act="submit"]'),done:()=>hasOrder(me)||!!replay||st.day>6,t:'Tap <b>Send Orders</b>.'},
   {id:'w3',done:()=>!!replay,t:'Night falls on the block…'},
   {id:'r0b',el:()=>tq('[data-act="rp-next"]'),done:()=>!replay||replay.i>=0,t:'Tap <b>Start the Recap</b> to see how it went.'},
-  {id:'rpb',el:()=>tq('[data-act="rp-next"]'),done:()=>!replay,t:'Keep tapping <b>Next</b>. Watch for the loan, the salt and Priya’s answer.'},
+  {id:'rpb',autoRp:true,el:()=>tq('[data-act="rp-next"]'),area:()=>[tq('.rp-sheet')],done:()=>!replay,t:'Watch for the loan, the salt and Priya’s answer.'},
   {id:'ab',el:()=>tq('.rp-board'),t:'Priya said yes! See the two-colour dashed intersections? Between you, you and Priya hold all four corners of each, so they count as <b>Ally Intersections</b>: +1 on every fight roll at those corners, for both of you. Share a whole Block and it’s +3. Points still only count your own corners.',next:'Nice'},
   {id:'ff2',enter:()=>tutJump(tutCh3),t:'<b>⏩ Fast forward to Turn 10.</b> You paid Mom &amp; Dad back before Dad’s Meter filled. The salt slowed Mateo down, Priya kept your flank safe, and you’ve clawed your way to the top. One more push wins it.',next:'Let’s finish this'},
   {id:'wh3',el:()=>tq('[data-act="buy"][data-cat="whip"][data-d="1"]'),done:()=>(tDraft().buy.whip|0)>0,t:'You’ve saved up $300 for the final push. Remember the Rideshare? Yours is still a Sedan: 2 attacks a turn, up to 4 kids each. Upgrade to an <b>SUV</b> for 3 attacks of up to 6.'},
@@ -2992,7 +2992,7 @@ const TSTEPS=[
   {id:'sd3',el:()=>tqLast('[data-act="submit"]'),done:()=>hasOrder(me)||!!replay||st.status==='over',t:'Tap <b>Send Orders</b> and let the night decide it.'},
   {id:'w4',done:()=>!!replay||st.status==='over',t:'The final night…'},
   {id:'r0c',el:()=>tq('[data-act="rp-next"]'),done:()=>!replay||replay.i>=0,t:'Tap <b>Start the Recap</b>.'},
-  {id:'rpc',el:()=>tq('[data-act="rp-next"]'),done:()=>!replay,t:'Keep tapping <b>Next</b> to the end.'},
+  {id:'rpz',autoRp:true,el:()=>tq('[data-act="rp-next"]'),area:()=>[tq('.rp-sheet')],done:()=>!replay,t:'Here’s how the final night plays out…'},
   {id:'end',t:'<b>You won!</b> A loan when you were down, a Dirty Trick on the leader, an ally, and a Full Intersection to finish. You’re ready for a real game. Market Days and more get explained as they come up.',fin:true}];
 function tutA2(){if(tutM.A2==null&&st){const mine=cornersOf(st,me).filter(i=>i!==tutM.B);tutM.A2=mine.sort((a,b)=>st.corners[b].s-st.corners[a].s||tDist(a,tutX())-tDist(b,tutX()))[0]}return tutM.A2}
 function tutKeyEv(){if(!replay||replay.i<0)return null;const e=replay.events[replay.i];if(!e||e.t!=='atk'||e.u!==me)return null;if(e.to===tutM.X&&e.res==='took')return'x';if(e.to===tutM.E&&e.res==='claim')return'e';return null}
@@ -3039,7 +3039,13 @@ function tutCh3(s){
 async function tutJump(fn){const ns=fn(JSON.parse(JSON.stringify(st)));ns.log=[];draft=null;dirty=false;phaseKey='';dayPhase='shop';shopTab='upgrades';scoreOpen=false;pick={from:null,to:null};atkPop=null;movePick=null;movePop=null;trickPick=null;replay=null;await stateRef.set(ns)}
 function tutAllowed(){const s=tutStep();if(!s||!s.el||s.next||s.fin)return[];const e=s.el();return [e,...(s.also?s.also():[])].filter(Boolean)}
 let tutBusy=false;
-function tutTick(){if(!TUT||!st||tutBusy)return;let g=0;while(g++<40){const s=tutStep();if(s&&s.skipIf&&s.skipIf()){tutI++;continue}if(s&&s.enter&&!s._in){s._in=1;tutBusy=true;Promise.resolve(s.enter()).finally(()=>{setTimeout(()=>{tutBusy=false;tutTick()},250)});return}if(!s||!s.done)break;let ok=false;try{ok=s.done()}catch(e){}if(!ok)break;tutI++;if(s.after)try{s.after()}catch(e){}}tutDraw()}
+function tutDrive(){const s=tutStep();if(!s||!s.autoRp||!replay||replay.i<0)return;
+  if(replay.phase!=='show'&&replay.phase!=='result'){tutM.dI=null;return}
+  if(tutM.dI!==replay.i){tutM.dI=replay.i;tutM.dAt=Date.now();return}
+  if(Date.now()-tutM.dAt<1600)return;
+  const rel=rpRel(),pos=rel.indexOf(replay.i);tutM.dI=null;
+  if(pos<0||pos>=rel.length-1)skipReplay();else nextEvent();render()}
+function tutTick(){if(!TUT||!st||tutBusy)return;let g=0;while(g++<40){const s=tutStep();if(s&&s.skipIf&&s.skipIf()){tutI++;continue}if(s&&s.enter&&!s._in){s._in=1;tutBusy=true;Promise.resolve(s.enter()).finally(()=>{setTimeout(()=>{tutBusy=false;tutTick()},250)});return}if(!s||!s.done)break;let ok=false;try{ok=s.done()}catch(e){}if(!ok)break;tutI++;if(s.after)try{s.after()}catch(e){}}try{tutDrive()}catch(e){}tutDraw()}
 let tfxT=null,tfxId=null,tfxGen=0;
 function tutFx(id){if(id===tfxId)return;tfxId=id;clearInterval(tfxT);const gen=++tfxGen;let L=document.getElementById('tutfx');if(!L){L=document.createElement('div');L.id='tutfx';L.setAttribute('aria-hidden','true');document.body.appendChild(L)}L.innerHTML='';if(!id||!st)return;
   const rect=i=>{const e=tCorner(i);return e&&e.getBoundingClientRect()},col=crewColor(me);
