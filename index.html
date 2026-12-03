@@ -512,7 +512,7 @@ svg.board{width:100%;max-width:560px;border-radius:14px;display:block;margin:0 a
 .seg.modes button{font-size:14px;line-height:1.15}
 .lenfield label{display:flex;gap:6px;justify-content:flex-start;align-items:baseline}.lenout{margin-left:auto;line-height:1;font-family:var(--display);font-size:18px;color:var(--ink,#141414)}
 .lenfield input[type=range]{width:100%;accent-color:#e4572e;min-height:32px}.lenticks{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
-.createrow{flex-wrap:nowrap;justify-content:space-between}.newstog{font:inherit;font-size:12.5px;border:1.5px solid var(--line);background:var(--bg);color:var(--muted);border-radius:999px;padding:6px 10px;cursor:pointer;white-space:nowrap}.newstog.on{border-color:#e07b12;color:#8a4b00;background:#fff3d6}
+.createrow{flex-wrap:nowrap;justify-content:space-between}.advsum{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;margin:6px 0 10px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg)}.advtog{white-space:nowrap;font-weight:700}.advbox[hidden]{display:none}.advbox{margin-bottom:6px}.newstog{font:inherit;font-size:12.5px;border:1.5px solid var(--line);background:var(--bg);color:var(--muted);border-radius:999px;padding:6px 10px;cursor:pointer;white-space:nowrap}.newstog.on{border-color:#e07b12;color:#8a4b00;background:#fff3d6}
 .newsrow{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;font-weight:700}.newsrow>span{display:flex;flex-direction:column;line-height:1.2}.newsrow .seg{min-width:120px}.newsrow .seg button{min-height:32px;padding:3px 8px}
 .youare{display:flex;align-items:center;gap:8px;font-size:13px;border:2px solid var(--crew);border-radius:12px;padding:4px 8px;background:color-mix(in srgb,var(--crew) 10%,var(--surface))}
 .youare .sw{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--crew);vertical-align:-1px;margin-right:3px}.youare .cn{color:var(--crew)}
@@ -2034,12 +2034,18 @@ function lobbyView(){
     const mb=(m,t)=>`<button role="tab" data-act="lmode" data-m="${m}" aria-pressed="${lm===m}" aria-selected="${lm===m}">${t}</button>`;
     const lenSeg=`<div class="field lenfield"><label>Length</label><div class="seg lens" role="group" aria-label="Game length">${['std','long','xl'].map(l=>`<button data-act="llen" data-l="${l}" aria-pressed="${lobbyLen===l}">${LEN_NAME[l]}</button>`).join('')}</div><span class="small muted lenhint">First to <b>${LEN_PTS[lobbyLen][1]}</b> points (${LEN_PTS[lobbyLen][0]} with 3 crews)</span></div>`;
     const slider=`<div class="field lenfield"><label for="f-len">${lm==='campaign'?'Days':'Turns'} <span class="small muted">${LEN_MIN}–${lmax}</span> <output id="f-len-out" class="lenout">${len}</output></label><input id="f-len" type="range" min="${LEN_MIN}" max="${lmax}" step="5" value="${len}" aria-valuetext="${len} ${lm==='campaign'?'days':'turns'}"></div>`;
-    return tutCard()+`<div class="panel"><div class="seg modes" role="tablist" aria-label="Type">${mb('game','Game')}${mb('lcs','Last Crew Standing')}</div>
+    const sumTxt=`${lm==='lcs'?'Last Crew Standing':LEN_NAME[lobbyLen]+' game'} · ${fmtTurn(tsel)} per turn${lm==='game'?` · first to ${LEN_PTS[lobbyLen][1]} points`:''} · ${lobbyBasic?'Basic':'Full'} rules · Market Days ${lobbyNews?'on':'off'}`;
+    return tutCard()+`<div class="panel">
       <div class="field">${charSelect(pickChar,{},'pick-char')}</div>
+      <div class="advsum"><span class="small muted">${sumTxt}</span><button class="linkbtn advtog" data-act="ladv" aria-expanded="${lobbyAdv}">${lobbyAdv?'Hide':'Advanced settings'} <span aria-hidden="true">${lobbyAdv?'▴':'▾'}</span></button></div>
+      <div class="advbox" ${lobbyAdv?'':'hidden'}>
+      <div class="seg modes" role="tablist" aria-label="Type">${mb('game','Game')}${mb('lcs','Last Crew Standing')}</div>
       ${gm?`<div class="row"><div class="field"><label for="f-turn">Time per turn</label><select id="f-turn">${TURN_OPTS.filter(m=>lm==='lcs'||m<1440).map(m=>`<option value="${m}" ${m===tsel?'selected':''}>${fmtTurn(m)}</option>`).join('')}</select></div>${lm==='lcs'?'<p class="small muted lcsnote">No turn limit.<br>Last crew left wins.</p>':lm==='game'?lenSeg:''}</div>${lm==='lcs'?`<div class="field sdfield"><label>Sudden Death starts on turn</label><div class="seg sds" role="group" aria-label="Sudden Death starts">${SUDDEN_OPTS.map(v=>`<button data-act="lsd" data-v="${v}" aria-pressed="${lobbySudden===v}">${v||'Off'}</button>`).join('')}</div><span class="small muted">${lobbySudden?`From turn ${lobbySudden}, every crew loses its least-guarded corner each night, and one more every ${SD_RAMP} nights.`:'No Sudden Death. The game runs until one crew is left.'}</span></div>`:''}`
       :`<div class="row"><div class="field"><label for="f-time">Days end at</label><input id="f-time" type="time" value="${esc(formVals['f-time']||'20:00')}"></div>${slider}</div>`}
       <div class="field rulesfield"><label>Rules</label><div class="seg rulesseg" role="group" aria-label="Rules"><button data-act="lbasic" data-v="1" aria-pressed="${lobbyBasic}">Basic</button><button data-act="lbasic" data-v="0" aria-pressed="${!lobbyBasic}">Full</button></div><span class="small muted">${lobbyBasic?'Great for a first game: no Dirty Tricks, Bank of Mom &amp; Dad, or Alliances.':'Everything on: Dirty Tricks, the Bank of Mom &amp; Dad, and Alliances.'}</span></div>
-      <div class="row createrow"><button class="btn primary" data-act="create" ${me&&canWrite?'':'disabled'}>Open the ${lm==='campaign'?'campaign':'game'} lobby</button><button class="newstog ${lobbyNews?'on':''}" data-act="lnews" data-v="${lobbyNews?0:1}" aria-pressed="${lobbyNews}" title="A block-wide event every 5 turns">Market Days: <b>${lobbyNews?'On':'Off'}</b></button></div>
+      <div class="row"><button class="newstog ${lobbyNews?'on':''}" data-act="lnews" data-v="${lobbyNews?0:1}" aria-pressed="${lobbyNews}" title="A block-wide event every 5 turns">Market Days: <b>${lobbyNews?'On':'Off'}</b></button></div>
+      </div>
+      <div class="row createrow"><button class="btn primary" data-act="create" ${me&&canWrite?'':'disabled'}>Open the ${lm==='campaign'?'campaign':'game'} lobby</button></div>
       ${me?'':'<p class="small muted">Connecting…</p>'}</div>`+how;
   }
   const ids=seatOrder(st),joined=!!st.players[realMe],host=st.hostId===realMe;
@@ -2646,7 +2652,7 @@ function applyZoomUi(){const z=document.querySelector('.zoomctl');if(z)z.classLi
 function pokeZoom(){zoomUiUntil=Date.now()+2800;applyZoomUi();clearTimeout(zoomT);zoomT=setTimeout(applyZoomUi,2850)}
 document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('.stage .rp-board'))pokeZoom()},true);
 document.addEventListener('wheel',e=>{if(e.target.closest&&e.target.closest('.stage .rp-board'))pokeZoom()},{capture:true,passive:true});
-let lobbyMode='game',lobbyNews=true,lobbyLen='std',lobbySudden=80,lobbyBasic=(()=>{try{return !localStorage.getItem('sc-played')}catch(e){return true}})();
+let lobbyAdv=false,lobbyMode='game',lobbyNews=true,lobbyLen='std',lobbySudden=80,lobbyBasic=(()=>{try{return !localStorage.getItem('sc-played')}catch(e){return true}})();
 const SUDDEN_OPTS=[0,60,70,80,90,100];
 const REACTS=['Nice try 😏','Truce?','You’ll pay for that!','GG 🍋','Oops 😬','Watch your corners','Lemonade’s on me','😂'];
 let reacts={},reactSeen={},toasts=[],reactOpen=false,reactAt=0,reactTo='';
@@ -2697,6 +2703,7 @@ document.addEventListener('click',async e=>{
   if(act==='rulesmode'){rMode=el.dataset.m;rIdx=0;rAt=Date.now();rDir=1;return render()}
   if(act==='rtopic'){rMode='all';rIdx=+el.dataset.i;rAt=Date.now();rDir=1;return render()}
   if(act==='rgo'){const i=+el.dataset.i;if(i===rIdx)return;rDir=i>rIdx?1:-1;rIdx=i;rAt=Date.now();return render()}
+  if(act==='ladv'){lobbyAdv=!lobbyAdv;return render()}
   if(act==='lmode'){lobbyMode=el.dataset.m;return render()}
   if(act==='llen'){lobbyLen=el.dataset.l;return render()}
   if(act==='lsd'){lobbySudden=+el.dataset.v;return render()}
