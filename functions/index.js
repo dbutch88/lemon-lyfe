@@ -47,6 +47,13 @@ exports.onOrders = onDocumentWritten('games/{code}/orders/{uid}', async ev => {
   await runNight(ev.params.code);
 });
 
+// A player's phone saw the turn timer hit zero: run the night now rather than at the next minute check.
+// runNight checks the timer itself, so an early or repeated nudge does nothing.
+exports.onPoke = onDocumentWritten('games/{code}/pokes/{uid}', async ev => {
+  if (!ev.data || !ev.data.after.exists) return;
+  await runNight(ev.params.code);
+});
+
 // Players' phones write the state when a game starts; tag it so the scheduler can find it.
 exports.onState = onDocumentWritten('games/{code}/game/state', async ev => {
   const after = ev.data && ev.data.after;

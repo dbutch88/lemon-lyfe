@@ -793,7 +793,8 @@ const iPlayLobby=()=>!!(st&&st.players&&st.players[realMe]);
 let db=null,userCap=null,me=null,realMe=null,hasPrev=false,stateRef=null,st=null,loaded=false,orders={};
 const TUT=(()=>{try{return sessionStorage.getItem('ll-tut')==='1'}catch(e){return false}})();
 let tab='board',sel=null,draft=null,draftKey='',dirty=false,canWrite=true,notice='',confirmReset=false;
-let resolving=false,lastAttempt=0,pendingRender=false;
+let resolving=false,lastAttempt=0,lastPoke=0,pendingRender=false;
+const serverNights=()=>!!window.LL_SERVER&&!TUT&&!/[?&]mock/.test(location.search);
 const tabId=Math.random().toString(36).slice(2);
 
 
@@ -2678,7 +2679,7 @@ document.addEventListener('click',async e=>{
   if(act==='mv-del'){draft.move=null;movePop=null;movePick=null;dirty=true}
   if(act==='submit'){const o=JSON.parse(JSON.stringify(draft));if(o.buy.soldiers)o.recruitsTo=recruitDest();o.recruits=Object.fromEntries(Object.entries(o.recruits||{}).filter(([k,v])=>v>0));
     Object.assign(o,{gameId:st.gameId,day:st.day,uid:me,at:Date.now()});
-    return save(async()=>{await db.doc('orders/'+me).set(o);dirty=false;orders[me]=o;lastAttempt=0;if(!resolving){resolving=true;try{await doResolve(false)}catch(e){console.warn(e)}finally{resolving=false}}})}
+    return save(async()=>{await db.doc('orders/'+me).set(o);dirty=false;orders[me]=o;lastAttempt=0;if(!serverNights()&&!resolving){resolving=true;try{await doResolve(false)}catch(e){console.warn(e)}finally{resolving=false}}})}
   render();
 });
 document.addEventListener('change',e=>{const el=e.target;
@@ -2713,7 +2714,9 @@ async function doResolve(force){
   const ns=resolveDay(cur,om);await db.doc('game/prev').set({state:cur});await stateRef.set(ns);
 }
 async function maybeResolve(){
-  if(window.LL_SERVER&&!TUT&&!/[?&]mock/.test(location.search))return; /* the server runs the nights (not in the tutorial or local test games) */
+  if(serverNights()){ /* the server runs the nights; when the timer runs out, nudge it instead of waiting for its once-a-minute check */
+    if(st&&db&&me&&(st.status==='setup'||st.status==='active')&&!st.paused&&Date.now()>=st.nextResolveAt&&Date.now()-lastPoke>15000){lastPoke=Date.now();db.doc('pokes/'+me).set({at:lastPoke,day:st.day}).catch(()=>{})}
+    return}
   if(!st||!db||resolving||!canWrite||!me)return;if(st.status!=='setup'&&st.status!=='active')return;
   const humans=humansAlive(st),all=humans.length>0&&humans.every(hasOrder);
   if(!((!st.paused&&Date.now()>=st.nextResolveAt)||all))return;
