@@ -25,7 +25,7 @@ window.LL=(()=>{
     uid=auth.currentUser.uid;
     const fs=F.getFirestore(app);
     const ref=p=>F.doc(fs,'games',code,...p.split('/')),col=p=>F.collection(fs,'games',code,...p.split('/'));
-    const val=s=>s.exists()?JSON.parse(s.data().j):null,wrap=o=>({j:JSON.stringify(o),t:Date.now()});
+    const val=s=>s.exists()?JSON.parse(s.data().j):null,wrap=o=>{const d={j:JSON.stringify(o),t:Date.now()};if(o&&o.gameId&&typeof o.status==='string'){d.s=o.status;d.h=o.hostId||'';d.c={};for(const k in o.players||{})if(o.players[k]&&o.players[k].ctrl)d.c[k]=o.players[k].ctrl}return d};  /* s = game status, h = host, c = test crews and who runs them: the database rules check these */
     return{
       get:async p=>val(await F.getDoc(ref(p))),
       set:(p,o)=>F.setDoc(ref(p),wrap(o)),
@@ -965,6 +965,8 @@ const TUT=(()=>{try{return sessionStorage.getItem('ll-tut')==='1'}catch(e){retur
 let tab='board',sel=null,draft=null,draftKey='',dirty=false,canWrite=true,notice='',confirmReset=false;
 let resolving=false,lastAttempt=0,lastPoke=0,pendingRender=false;
 const serverNights=()=>!!window.LL_SERVER&&!TUT&&!/[?&]mock/.test(location.search);
+/* In-game changes go to the server as requests; it checks them and updates the game. Without the server they are written directly. */
+function srvAct(kind,args,direct){if(!serverNights())return direct();const who=['force','undo','pause','news'].includes(kind)?realMe:me;return db.doc('acts/'+who).set({kind,args:args||{},gameId:st.gameId,day:st.day,at:Date.now()})}
 const tabId=Math.random().toString(36).slice(2);
 
 
@@ -2092,7 +2094,10 @@ function endgameSheet(){const p=myP();if(!p||st.status!=='active'||morningPendin
 function awayPanel(){const p=myP();if(!p||p.alive===false||!p.cpu||(st.status!=='active'&&st.status!=='setup'))return'';
   return p.cpu==='idle'?`<div class="panel away">${avatar(charOf(me),p.color,40)}<div><strong>The computer ran your crew while you were away.</strong><p class="small muted">You missed ${MISS_LIMIT} turns in a row. Jump back in whenever you're ready.</p></div><button class="btn primary" data-act="reclaim">Take back control</button></div>`
     :`<div class="panel away">${avatar(charOf(me),p.color,40)}<div><strong>You conceded.</strong><p class="small muted">The computer runs ${esc(p.name)} now. You can keep watching.</p></div></div>`}
-const isTester=()=>{if(!window.LL)return true;try{return localStorage.getItem('ll-access')==='DROC_88'}catch(e){return false}};
+/* test controls: only on a device signed in with the tester access code (kept as a SHA-256 hash, never in plain text) */
+const TESTER_HASH='6aac336703e7caa455fba7bd8fba9ced9296cbdea94dbe3347096ae3936d3212';let testerOk=false;
+(async()=>{try{const k=localStorage.getItem('ll-access');if(k&&crypto&&crypto.subtle){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(k));testerOk=[...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('')===TESTER_HASH;if(testerOk&&st)render()}}catch(e){}})();
+const isTester=()=>!window.LL||testerOk;
 function adminDrawer(){
   if(!st||!isTester()||st.hostId!==realMe||(st.status!=='setup'&&st.status!=='active'))return'';
   const crews=myCrews(),dn=st.status==='setup'?'setup':DW()+' '+st.day,nx=st.status==='setup'?DW()+' 1':DW()+' '+(st.day+1);
@@ -2697,7 +2702,7 @@ document.addEventListener('click',async e=>{
   if(act==='lsd'){lobbySudden=+el.dataset.v;return render()}
   if(act==='lnews'){lobbyNews=el.dataset.v==='1';return render()}
   if(act==='lbasic'){lobbyBasic=el.dataset.v==='1';return render()}
-  if(act==='news-t'){const on=st.news!==false;return save(()=>stateRef.update({news:!on}))}
+  if(act==='news-t'){const on=st.news!==false;return save(()=>srvAct('news',{},()=>stateRef.update({news:!on})))}
   if(act==='lobby-pick'){lobbyPick=!lobbyPick;csIdx=null;csAt=0;return render()}
   if(act==='corner'){if(replay)return;const i=+el.dataset.i;
     if(st&&st.status==='setup'&&iPlay()&&st.corners[i].o===me){ensureDraft();const cur=draft.place[i]|0;
@@ -2771,7 +2776,7 @@ document.addEventListener('click',async e=>{
     const who=st&&st.status==='lobby'?realMe:me;return save(()=>stateRef.update({players:{[who]:{char:c,name:CHAR_BY[c].name+"'s Crew"}}}))}
   if(act==='set-char'){const c=el.dataset.c,who=st&&st.status==='lobby'?realMe:me;return save(()=>stateRef.update({players:{[who]:{char:c,name:CHAR_BY[c].name+"'s Crew"}}}))}
   if(act==='crew-pick'){crewPickOpen=!crewPickOpen;csIdx=null;csAt=0;return render()}
-  if(act==='start'){const ns=startFrom(st);return save(()=>stateRef.set(ns))}
+  if(act==='start'){const ns=startFrom(st);return save(()=>srvAct('start',{},()=>stateRef.set(ns)))}
   if(act==='reset'){confirmReset=true;return render()}
   if(act==='intro-done'){introSeen=true;try{localStorage.setItem('sc-intro','1')}catch(e){}return render()}
   if(act==='add-bot'){const used=Object.values(st.players).map(p=>p.name),name=BOT_NAMES.find(n=>!used.includes(n))||'Computer crew',
@@ -2781,11 +2786,12 @@ document.addEventListener('click',async e=>{
   if(act==='add-test'){const n=Object.values(st.players).filter(p=>p.ctrl).length+1,id='t'+Math.random().toString(36).slice(2,10);
     const tk=takenByOthers(null),fc=(CHARS.find(c=>!tk[c.id])||{}).id||null;
     return save(()=>stateRef.update({players:{[id]:{name:'Test crew '+n,seat:Date.now(),ctrl:realMe,char:fc}}}))}
+  if(act==='undo'&&serverNights()){return save(()=>srvAct('undo',{},()=>0))}
   if(act==='undo'){return save(async()=>{const pv=await db.doc('game/prev').get();if(!pv.exists||!pv.data().state){notice='Nothing to undo.';return}
     await stateRef.set(pv.data().state);await db.doc('game/prev').delete();draftKey='';notice='Rolled back one day. Orders from that day are back in place.'})}
   if(act==='reset-no'){confirmReset=false;return render()}
   if(act==='reset-yes'){confirmReset=false;draftKey='';sel=null;me=realMe;return save(async()=>{await stateRef.delete();await db.doc('game/prev').delete()})}
-  if(act==='resolve-now'){navOpen=false;return save(()=>doResolve(true))}
+  if(act==='resolve-now'){navOpen=false;return save(()=>srvAct('force',{},()=>doResolve(true)))}
   if(act==='ad-done'){const a=adState;adState=null;clearInterval(adTick);if(a){if(a.kind==='scout'){markAd('scout-'+a.u);scoutOpen=a.u}else markAd(a.kind)}return render()}
   if(act==='ad-cancel'){adState=null;clearInterval(adTick);return render()}
   if(act==='scout'){const u=el.dataset.u;if(adSeen('scout-'+u)||!adsOn()){scoutOpen=u;return render()}startAd('scout',{u});return render()}
@@ -2810,17 +2816,18 @@ document.addEventListener('click',async e=>{
   if(act==='trick-pick'){trickPick=el.dataset.k||null;notice='';return render()}
   if(act==='trick-clear'||act==='del-trick'){draft.trick=null;trickPick=null;dirty=true;return render()}
   if(act==='concede'){confirmConcede=true;return render()}
+  if(act==='pause'&&serverNights()){if(!st||st.hostId!==realMe)return;return save(()=>srvAct('pause',{},()=>0))}
   if(act==='pause'){if(!st||st.hostId!==realMe)return;return save(()=>st.paused?stateRef.update({paused:false,pauseLeft:null,nextResolveAt:Date.now()+Math.max(5000,st.pauseLeft||st.turnMs||300000)}):stateRef.update({paused:true,pauseLeft:Math.max(0,st.nextResolveAt-Date.now())}))}
   if(act==='show-next'){showOff++;const el=document.getElementById('showcase');if(el){const tmp=document.createElement('div');tmp.innerHTML=showcase();const nw=tmp.firstElementChild;el.replaceWith(nw);const b=nw.querySelector('.showcase');if(b)b.classList.add('in')}return}
   if(act==='score-open'){scoreOpen=!scoreOpen;return render()}
   if(act==='vm'){vm=el.dataset.v;try{localStorage.setItem('sc-vm',vm)}catch(e){}if(pv){const {W,H}=boardDims;pv.vh=1e6;pv.cx=W/2;pv.cy=H/2}return render()}
   if(act==='mk-hide'){mkHide(el.dataset.k);return render()}
-  if(act==='ally-propose'){const u=el.dataset.u;if(!canAlly(st,me,u))return render();notice=`Alliance offer sent to ${st.players[u].name}. They answer on their turn.`;return save(()=>stateRef.update({players:{[u]:{offers:{[me]:st.day}}}}))}
-  if(act==='ally-cancel'){const u=el.dataset.u;return save(()=>stateRef.update({players:{[u]:{offers:{[me]:0}}}}))}
-  if(act==='ally-decline'){const u=el.dataset.u;offerSeenMem[st.gameId+me+u+st.day]=1;return save(()=>stateRef.update({players:{[me]:{offers:{[u]:0}}}}))}
+  if(act==='ally-propose'){const u=el.dataset.u;if(!canAlly(st,me,u))return render();notice=`Alliance offer sent to ${st.players[u].name}. They answer on their turn.`;return save(()=>srvAct('ally-propose',{u},()=>stateRef.update({players:{[u]:{offers:{[me]:st.day}}}})))}
+  if(act==='ally-cancel'){const u=el.dataset.u;return save(()=>srvAct('ally-cancel',{u},()=>stateRef.update({players:{[u]:{offers:{[me]:0}}}})))}
+  if(act==='ally-decline'){const u=el.dataset.u;offerSeenMem[st.gameId+me+u+st.day]=1;return save(()=>srvAct('ally-decline',{u},()=>stateRef.update({players:{[me]:{offers:{[u]:0}}}})))}
   if(act==='ally-later'){offerSeenMem[st.gameId+me+el.dataset.u+st.day]=1;return render()}
   if(act==='ally-accept'){const u=el.dataset.u;if(!canAlly(st,me,u)||!offerFrom(st,me,u)){notice='That offer is no longer open.';return render()}const d=st.day,P=st.players[me],Q=st.players[u];
-    return save(()=>stateRef.update({players:{[me]:{ally:u,allyFrom:d+1,allyUntil:d+ALLY_TURNS,allyCount:(P.allyCount|0)+1,allyNote:true,offers:{[u]:0}},[u]:{ally:me,allyFrom:d+1,allyUntil:d+ALLY_TURNS,allyCount:(Q.allyCount|0)+1,offers:{[me]:0}}}}))}
+    return save(()=>srvAct('ally-accept',{u},()=>stateRef.update({players:{[me]:{ally:u,allyFrom:d+1,allyUntil:d+ALLY_TURNS,allyCount:(P.allyCount|0)+1,allyNote:true,offers:{[u]:0}},[u]:{ally:me,allyFrom:d+1,allyUntil:d+ALLY_TURNS,allyCount:(Q.allyCount|0)+1,offers:{[me]:0}}}})))}
   if(act==='ally-break'){ensureDraft();draft.breakAlly=!draft.breakAlly;dirty=true;notice=draft.breakAlly?'Send or update your orders to make the break stick.':'';return render()}
   if(act==='del-break'){draft.breakAlly=false;dirty=true;return render()}
   if(act==='sound-t'){sndOn=!sndOn;try{localStorage.setItem('sc-sound',sndOn?'1':'0')}catch(x){}if(sndOn)sfx('tap');return render()}
@@ -2834,11 +2841,11 @@ document.addEventListener('click',async e=>{
   if(act==='dad-pay'){markDadSeen();tab='board';dayPhase='shop';shopTab='bank';return render()}
   if(act==='dad-later'){markDadSeen();return render()}
   if(act==='concede-no'){confirmConcede=false;return render()}
-  if(act==='concede-yes'||act==='cprompt-concede'){confirmConcede=false;navOpen=false;try{localStorage.setItem('sc-cprompt-'+st.gameId+'-'+me,'1')}catch(e){}const who=me,p=st.players[who];return save(()=>stateRef.update({players:{[who]:{cpu:'conceded',cpuNote:true,style:p.style||'turtle'}}}))}
+  if(act==='concede-yes'||act==='cprompt-concede'){confirmConcede=false;navOpen=false;try{localStorage.setItem('sc-cprompt-'+st.gameId+'-'+me,'1')}catch(e){}const who=me,p=st.players[who];return save(()=>srvAct('concede',{},()=>stateRef.update({players:{[who]:{cpu:'conceded',cpuNote:true,style:p.style||'turtle'}}})))}
   if(act==='cprompt-fight'){try{localStorage.setItem('sc-cprompt-'+st.gameId+'-'+me,'1')}catch(e){}return render()}
-  if(act==='reclaim'){const who=me;navOpen=false;draftKey='';return save(()=>stateRef.update({players:{[who]:{cpu:null,missed:0}}}))}
-  if(act==='sur-decline'){const who=me;return save(()=>stateRef.update({players:{[who]:{declinedSurrender:true}}}))}
-  if(act==='sur-accept'){if(!surrenderAvail(st,me))return render();navOpen=false;const who=me;return save(()=>stateRef.update({status:'over',winner:who,endReason:'surrender'}))}
+  if(act==='reclaim'){const who=me;navOpen=false;draftKey='';return save(()=>srvAct('reclaim',{},()=>stateRef.update({players:{[who]:{cpu:null,missed:0}}})))}
+  if(act==='sur-decline'){const who=me;return save(()=>srvAct('sur-decline',{},()=>stateRef.update({players:{[who]:{declinedSurrender:true}}})))}
+  if(act==='sur-accept'){if(!surrenderAvail(st,me))return render();navOpen=false;const who=me;return save(()=>srvAct('sur-accept',{},()=>stateRef.update({status:'over',winner:who,endReason:'surrender'})))}
   if(act==='dad-open'){if(iPlay()&&st.status==='active'&&!morningPending()){tab='board';navOpen=false;dayPhase='shop';shopTab='bank'}else tab='crews';return render()}
   if(act==='loan'){draft.loan=!draft.loan;dirty=true}
   if(act==='repay'){draft.repay=Math.max(0,(draft.repay|0)+d*LOAN_STEP);dirty=true}

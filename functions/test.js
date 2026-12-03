@@ -26,3 +26,25 @@ const s2 = JSON.parse(JSON.stringify(eng.startFrom(lob)));
 assert(nextState(s2, [{ id: 'h', obj: { uid: 'h', gameId: 'T1', day: 5 } }], Date.now(), false) === null, 'stale orders ignored');
 assert(nextState(Object.assign({}, s2, { paused: true }), [], s2.nextResolveAt + 1, false) === null, 'paused games wait');
 console.log('all checks passed');
+// in-game requests
+{
+  const { applyAct } = require('./night');
+  const lob4 = { gameId: 'T2', status: 'lobby', hostId: 'h', mode: 'game', basic: false, lenSet: 'std', turnMs: 3600e3, createdAt: 1,
+    players: { h: { name: 'H', seat: 1 }, a: { name: 'A', seat: 2, bot: true }, b: { name: 'B', seat: 3, bot: true }, c: { name: 'C', seat: 4 } } };
+  assert(applyAct(lob4, 'c', 'start', {}, false) === null, 'only the host starts');
+  let s = applyAct(lob4, 'h', 'start', {}, false);
+  assert(s && s.status === 'setup', 'host starts the game');
+  const both = d => ['h', 'c'].map(id => ({ id, obj: { uid: id, gameId: 'T2', day: d, place: {}, attacks: [], buy: {} } }));
+  for (let i = 0; i < 3; i++) s = nextState(s, both(s.day), Date.now(), false).next;
+  assert(s.status === 'active' && s.day >= 3, 'game running');
+  const p1 = applyAct(s, 'h', 'ally-propose', { u: 'c' }, false);
+  assert(p1 && p1.players.c.offers.h === s.day, 'offer recorded');
+  const p2 = applyAct(p1, 'c', 'ally-accept', { u: 'h' }, false);
+  assert(p2 && p2.players.c.ally === 'h' && p2.players.h.ally === 'c', 'alliance formed');
+  assert(applyAct(s, 'c', 'ally-accept', { u: 'h' }, false) === null, 'no accepting an offer that was never made');
+  assert(applyAct(s, 'h', 'pause', {}, false) === null, 'non-testers cannot pause');
+  assert(applyAct(s, 'h', 'pause', {}, true).paused === true, 'tester host can pause');
+  assert(applyAct(s, 'zz', 'concede', {}, false) === null, 'strangers refused');
+  assert(applyAct(s, 'c', 'concede', {}, false).players.c.cpu === 'conceded', 'concede');
+  console.log('requests ok');
+}

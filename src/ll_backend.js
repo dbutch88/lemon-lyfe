@@ -25,7 +25,7 @@ window.LL=(()=>{
     uid=auth.currentUser.uid;
     const fs=F.getFirestore(app);
     const ref=p=>F.doc(fs,'games',code,...p.split('/')),col=p=>F.collection(fs,'games',code,...p.split('/'));
-    const val=s=>s.exists()?JSON.parse(s.data().j):null,wrap=o=>({j:JSON.stringify(o),t:Date.now()});
+    const val=s=>s.exists()?JSON.parse(s.data().j):null,wrap=o=>{const d={j:JSON.stringify(o),t:Date.now()};if(o&&o.gameId&&typeof o.status==='string'){d.s=o.status;d.h=o.hostId||'';d.c={};for(const k in o.players||{})if(o.players[k]&&o.players[k].ctrl)d.c[k]=o.players[k].ctrl}return d};  /* s = game status, h = host, c = test crews and who runs them: the database rules check these */
     return{
       get:async p=>val(await F.getDoc(ref(p))),
       set:(p,o)=>F.setDoc(ref(p),wrap(o)),

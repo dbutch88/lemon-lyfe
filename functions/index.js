@@ -6,17 +6,21 @@ const { onDocumentWritten } = require('firebase-functions/v2/firestore');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { setGlobalOptions, logger } = require('firebase-functions/v2');
 const admin = require('firebase-admin');
-const { nextState, dueAt } = require('./night');
+const { nextState, dueAt, applyAct } = require('./night');
+const eng = require('./engine');
+const crypto = require('crypto');
 
 setGlobalOptions({ region: 'northamerica-northeast1', maxInstances: 10 }); // same region as the Firestore database (Montreal)
 admin.initializeApp();
 const db = admin.firestore();
 
 const read = snap => (snap.exists ? JSON.parse(snap.data().j) : null);
+const ctrlMap = o => { const c = {}; for (const k in o.players || {}) if (o.players[k] && o.players[k].ctrl) c[k] = o.players[k].ctrl; return c; };
 const wrap = obj => {
   const d = { j: JSON.stringify(obj), t: Date.now() };
   const due = dueAt(obj);
   if (due != null) d.due = due;
+  if (obj && obj.gameId && typeof obj.status === 'string') { d.s = obj.status; d.h = obj.hostId || ''; d.c = ctrlMap(obj); } // the database rules read these
   return d;
 };
 
@@ -58,8 +62,46 @@ exports.onPoke = onDocumentWritten('games/{code}/pokes/{uid}', async ev => {
 exports.onState = onDocumentWritten('games/{code}/game/state', async ev => {
   const after = ev.data && ev.data.after;
   if (!after || !after.exists) return;
-  const state = read(after), due = dueAt(state), have = after.data().due ?? null;
-  if (due !== have) await after.ref.update({ due: due ?? admin.firestore.FieldValue.delete() });
+  const state = read(after), due = dueAt(state), data = after.data(), fix = {};
+  if (due !== (data.due ?? null)) fix.due = due ?? admin.firestore.FieldValue.delete();
+  if (state && state.status && data.s !== state.status) fix.s = state.status;
+  if (state && state.gameId && data.h !== (state.hostId || '')) fix.h = state.hostId || '';
+  if (Object.keys(fix).length) await after.ref.update(fix);
+});
+
+// A player's in-game request: alliances, conceding, surrender, and the tester's tools.
+async function isTester(uid) {
+  const m = await db.doc(`members/${uid}`).get();
+  const k = m.exists ? String(m.data().k || '') : '';
+  return !!k && crypto.createHash('sha256').update(k).digest('hex') === eng.TESTER_HASH;
+}
+
+exports.onAct = onDocumentWritten('games/{code}/acts/{uid}', async ev => {
+  const after = ev.data && ev.data.after;
+  if (!after || !after.exists) return;
+  const { code, uid } = ev.params, req = JSON.parse(after.data().j || 'null');
+  if (!req || !req.kind) return;
+  const tester = ['force', 'undo', 'pause', 'news'].includes(req.kind) ? await isTester(uid) : false;
+  const stateRef = db.doc(`games/${code}/game/state`), prevRef = db.doc(`games/${code}/game/prev`);
+  if (req.kind === 'force') {
+    const s = read(await stateRef.get());
+    if (tester && s && s.hostId === uid && s.gameId === req.gameId) await runNight(code, true);
+    return;
+  }
+  await db.runTransaction(async tx => {
+    const s = read(await tx.get(stateRef));
+    if (!s || s.gameId !== req.gameId || s.day !== req.day) return;
+    if (req.kind === 'undo') {
+      if (!tester || s.hostId !== uid) return;
+      const pv = read(await tx.get(prevRef));
+      if (!pv || !pv.state) return;
+      tx.set(stateRef, wrap(pv.state)); tx.delete(prevRef);
+      return;
+    }
+    const ns = applyAct(s, uid, req.kind, req.args || {}, tester);
+    if (ns) tx.set(stateRef, wrap(ns));
+    else logger.warn('act refused', { code, uid, kind: req.kind });
+  });
 });
 
 exports.tick = onSchedule({ schedule: 'every 1 minutes', timeoutSeconds: 120 }, async () => {

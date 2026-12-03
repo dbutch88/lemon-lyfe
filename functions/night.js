@@ -29,3 +29,41 @@ function dueAt(state) {
 }
 
 module.exports = { nextState, dueAt };
+
+/* Players' in-game requests (alliances, conceding, surrender, tester tools).
+   Mirrors the action handlers in the game file; returns the new state or null if not allowed. */
+function applyAct(state, actor, kind, args, tester) {
+  const st = clone(state), P = st.players || {}, me = P[actor], u = args && args.u, day = st.day;
+  if (!me) return null;
+  const set = (id, patch) => { P[id] = Object.assign({}, P[id], patch); };
+  const offers = (id, k, v) => { P[id] = Object.assign({}, P[id], { offers: Object.assign({}, P[id].offers, { [k]: v }) }); };
+  switch (kind) {
+    case 'ally-propose': if (!eng.canAlly(st, actor, u)) return null; offers(u, actor, day); break;
+    case 'ally-cancel': if (!P[u]) return null; offers(u, actor, 0); break;
+    case 'ally-decline': if (!P[u]) return null; offers(actor, u, 0); break;
+    case 'ally-accept': {
+      if (!eng.canAlly(st, actor, u) || !eng.offerFrom(st, actor, u)) return null;
+      const T = eng.ALLY_TURNS, Q = P[u];
+      set(actor, { ally: u, allyFrom: day + 1, allyUntil: day + T, allyCount: (me.allyCount | 0) + 1, allyNote: true });
+      set(u, { ally: actor, allyFrom: day + 1, allyUntil: day + T, allyCount: (Q.allyCount | 0) + 1 });
+      offers(actor, u, 0); offers(u, actor, 0); break;
+    }
+    case 'concede': if (st.status !== 'active') return null; set(actor, { cpu: 'conceded', cpuNote: true, style: me.style || 'turtle' }); break;
+    case 'reclaim': set(actor, { cpu: null, missed: 0 }); break;
+    case 'sur-decline': set(actor, { declinedSurrender: true }); break;
+    case 'sur-accept': if (!eng.surrenderAvail(st, actor)) return null; Object.assign(st, { status: 'over', winner: actor, endReason: 'surrender' }); break;
+    case 'pause': {
+      if (!tester || st.hostId !== actor) return null;
+      if (st.paused) Object.assign(st, { paused: false, pauseLeft: null, nextResolveAt: Date.now() + Math.max(5000, st.pauseLeft || st.turnMs || 300000) });
+      else Object.assign(st, { paused: true, pauseLeft: Math.max(0, st.nextResolveAt - Date.now()) });
+      break;
+    }
+    case 'start': if (st.hostId !== actor || st.status !== 'lobby') return null; return clone(eng.startFrom(st));
+    case 'news': if (!tester || st.hostId !== actor) return null; st.news = st.news === false; break;
+    default: return null;
+  }
+  st.players = P;
+  return st;
+}
+
+module.exports.applyAct = applyAct;
