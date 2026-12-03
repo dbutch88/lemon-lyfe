@@ -2713,7 +2713,7 @@ async function doResolve(force){
   const ns=resolveDay(cur,om);await db.doc('game/prev').set({state:cur});await stateRef.set(ns);
 }
 async function maybeResolve(){
-  if(window.LL_SERVER)return; /* the server runs the nights */
+  if(window.LL_SERVER&&!TUT&&!/[?&]mock/.test(location.search))return; /* the server runs the nights (not in the tutorial or local test games) */
   if(!st||!db||resolving||!canWrite||!me)return;if(st.status!=='setup'&&st.status!=='active')return;
   const humans=humansAlive(st),all=humans.length>0&&humans.every(hasOrder);
   if(!((!st.paused&&Date.now()>=st.nextResolveAt)||all))return;
