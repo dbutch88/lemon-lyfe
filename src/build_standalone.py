@@ -24,7 +24,6 @@ rep("""  const c=window.claude;
 rep("""<h2>Open this in Claude to play</h2><p class="muted">The game keeps its board in shared storage, which only works when the page is opened from Claude.</p>""",
     """<h2>Can't reach the game</h2><p class="muted">Check your connection and reload the page.</p>""")
 rep("Sign in to Claude to host or join.", "Connecting…")
-rep("Share this page with friends as Editors so they can join.", "Send friends your invite link so they can join.")
 # ---- lobby: invite box with the game code ----
 rep("app.innerHTML=html+(tab==='rules'?`<div class=\"row\"><button class=\"btn\" data-act=\"tab\" data-tab=\"board\">← Back to the lobby</button></div>`+rulesView():lobbyView());return}",
     "app.innerHTML=html+(tab==='rules'?`<div class=\"row\"><button class=\"btn\" data-act=\"tab\" data-tab=\"board\">← Back to the lobby</button></div>`+rulesView():LL.inviteHTML()+lobbyView());return}")
