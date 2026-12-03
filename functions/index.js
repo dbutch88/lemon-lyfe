@@ -8,7 +8,7 @@ const { setGlobalOptions, logger } = require('firebase-functions/v2');
 const admin = require('firebase-admin');
 const { nextState, dueAt } = require('./night');
 
-setGlobalOptions({ region: 'us-central1', maxInstances: 10 });
+setGlobalOptions({ region: 'northamerica-northeast1', maxInstances: 10 }); // same region as the Firestore database (Montreal)
 admin.initializeApp();
 const db = admin.firestore();
 
