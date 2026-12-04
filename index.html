@@ -1966,7 +1966,7 @@ const mkHide=k=>{mkMem[k]=1;try{localStorage.setItem(mkHideKey(k),'1')}catch(e){
 function newsPill(){const e=evToday(st);
   if(e)return mkHidden('day'+st.day)?'':`<div class="newspill k-${e.k}" role="status"><span class="ni" aria-hidden="true">${STREET_ICON[e.k]}</span><span><b>Market Day: ${STREET[e.k].n}</b> · ${esc(STREET[e.k].b)}</span><button class="pillx" data-act="mk-hide" data-k="day${st.day}" aria-label="Hide Market Day banner">✕</button></div>`;
   return''}
-let vm=(()=>{try{const v=localStorage.getItem('sc-vm');return v==='board'||v==='panel'?v:'split'}catch(e){return 'split'}})();
+let vm=(()=>{if(TUT)return 'split';try{const v=localStorage.getItem('sc-vm');return v==='board'||v==='panel'?v:'split'}catch(e){return 'split'}})();
 const VM_EXP='<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M3 8V3h5M17 8V3h-5M3 12v5h5M17 12v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const VM_SHR='<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M8 3v5H3M12 3v5h5M8 17v-5H3M12 17v-5h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const vmBoardBtn=()=>vm==='board'?`<button class="vmbtn on" data-act="vm" data-v="split" aria-label="Show the action panel again">${VM_SHR}<span>Show actions</span></button>`:`<button class="vmbtn" data-act="vm" data-v="board" aria-label="Expand the board to full view">${VM_EXP}<span>Full board</span></button>`;
@@ -2846,7 +2846,7 @@ document.addEventListener('click',async e=>{
   if(act==='pause'){if(!st||st.hostId!==realMe)return;return save(()=>st.paused?stateRef.update({paused:false,pauseLeft:null,nextResolveAt:Date.now()+Math.max(5000,st.pauseLeft||st.turnMs||300000)}):stateRef.update({paused:true,pauseLeft:Math.max(0,st.nextResolveAt-Date.now())}))}
   if(act==='show-next'){showOff++;const el=document.getElementById('showcase');if(el){const tmp=document.createElement('div');tmp.innerHTML=showcase();const nw=tmp.firstElementChild;el.replaceWith(nw);const b=nw.querySelector('.showcase');if(b)b.classList.add('in')}return}
   if(act==='score-open'){scoreOpen=!scoreOpen;return render()}
-  if(act==='vm'){vm=el.dataset.v;try{localStorage.setItem('sc-vm',vm)}catch(e){}if(pv){const {W,H}=boardDims;pv.vh=1e6;pv.cx=W/2;pv.cy=H/2}return render()}
+  if(act==='vm'){vm=el.dataset.v;try{if(!TUT)localStorage.setItem('sc-vm',vm)}catch(e){}if(pv){const {W,H}=boardDims;pv.vh=1e6;pv.cx=W/2;pv.cy=H/2}return render()}
   if(act==='mk-hide'){mkHide(el.dataset.k);return render()}
   if(act==='ally-propose'){const u=el.dataset.u;if(!canAlly(st,me,u))return render();notice=`Alliance offer sent to ${st.players[u].name}. They answer on their turn.`;return save(()=>srvAct('ally-propose',{u},()=>stateRef.update({players:{[u]:{offers:{[me]:st.day}}}})))}
   if(act==='ally-cancel'){const u=el.dataset.u;return save(()=>srvAct('ally-cancel',{u},()=>stateRef.update({players:{[u]:{offers:{[me]:0}}}})))}
