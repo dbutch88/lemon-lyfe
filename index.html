@@ -224,7 +224,7 @@ nav.tabs:not([hidden]){height:calc(100dvh - var(--toph,60px));max-height:none;bo
 html.navopen,html.navopen body{overflow:hidden}
 .tutcard{flex-direction:row;align-items:center;justify-content:space-between;gap:12px;border:2px solid var(--lemon-ink);background:color-mix(in srgb,var(--lemon) 22%,var(--surface))}.tutcard p{margin:2px 0 0}.tutcard .btn{flex:none}
 #tut .tut-hole{position:fixed;z-index:60;border-radius:14px;box-shadow:0 0 0 9999px rgba(10,12,16,.55);pointer-events:none;outline:3px solid var(--lemon);outline-offset:2px;transition:all .2s ease}
-#tut .tut-hole.round{border-radius:50%}
+#tut .tut-hole.round{border-radius:50%}#tut .tut-btns{display:flex;gap:8px;align-items:center}#tut .tut-back{min-height:40px;padding:6px 12px}
 #tut .tut-hole.tight{outline-width:2px;outline-offset:0;animation:none;border-radius:10px}
 @media (prefers-reduced-motion:no-preference){#tut .tut-hole{animation:tutPulse 1.4s ease-in-out infinite}}@keyframes tutPulse{50%{outline-offset:6px}}
 #tutfx{position:fixed;inset:0;pointer-events:none;z-index:62}
@@ -3013,7 +3013,7 @@ const TSTEPS=[
   {id:'mf',el:()=>tCorner(tutC()),done:()=>movePick===tutM.C||!!movePop,t:'Once a turn you can move kids between your corners. It’s a good way to shore up any vulnerable spots on the board. Tap this corner…'},
   {id:'mt',el:()=>tCorner(tutD()),done:()=>!!movePop,t:'…then this one.'},
   {id:'mok',el:()=>tq('[data-act="mvp-ok"]'),done:()=>!movePop&&!!tDraft().move,t:'Moves happen after the fighting is done. Tap <b>Set Move</b> to confirm.'},
-  {id:'torv',el:()=>tqLast('[data-act="phase"][data-p="review"]'),done:()=>dayPhase==='review',t:'Tap <b>Next: Review</b>.'},
+  {id:'torv',enter:()=>{dayPhase='review';pick={from:null,to:null};movePick=null;atkPop=null;movePop=null;sel=null;render()},done:()=>dayPhase==='review',hold:()=>true,t:''},
   {id:'send',el:()=>tqLast('[data-act="submit"]'),done:()=>hasOrder(me)||!!replay||st.day>=2,t:'Here’s your plan for the night. Tap <b>Send Orders</b>. Every Crew Boss plans at the same time, then the night plays out.'},
   {id:'w2',done:()=>!!replay,t:'Night falls on the block…'},
   {id:'rp0',el:()=>tq('[data-act="rp-next"]'),done:()=>!replay||replay.i>=0,t:'Each turn starts with a recap of the night before. Tap <b>Start the Recap</b>.'},
@@ -3106,7 +3106,19 @@ function tutDrive(){const s=tutStep();if(!s||!s.autoRp||!replay||replay.i<0)retu
   if(Date.now()-tutM.dAt<1600)return;
   const rel=rpRel(),pos=rel.indexOf(replay.i);tutM.dI=null;
   if(pos<0||pos>=rel.length-1)skipReplay();else nextEvent();render()}
-function tutTick(){if(!TUT||!st||tutBusy)return;let g=0;while(g++<40){const s=tutStep();if(s&&s.skipIf&&s.skipIf()){tutI++;continue}if(s&&s.enter&&!s._in){s._in=1;tutBusy=true;Promise.resolve(s.enter()).finally(()=>{setTimeout(()=>{tutBusy=false;tutTick()},250)});return}if(!s||!s.done)break;let ok=false;try{ok=s.done()}catch(e){}if(!ok)break;tutI++;if(s.after)try{s.after()}catch(e){}}try{tutDrive()}catch(e){}tutDraw()}
+let tutHist=[];
+function tutSnap(){if(tutHist.length&&tutHist[tutHist.length-1].i===tutI)return;const s=tutStep();if(!s||s.enter&&s.done||s.autoRp||!s.t)return;
+  tutHist.push({i:tutI,day:st.day,status:st.status,rp:!!replay,draft:draft?JSON.parse(JSON.stringify(draft)):null,dayPhase,shopTab,trickPick,scoreOpen,placeMode,sel})}
+function tutApply(h){draft=h.draft?JSON.parse(JSON.stringify(h.draft)):draft;dayPhase=h.dayPhase;shopTab=h.shopTab;trickPick=h.trickPick;scoreOpen=h.scoreOpen;placeMode=h.placeMode;sel=h.sel}
+let tutBkC={key:'',k:-1};
+function tutCanBack(){if(replay||!st)return -1;const key=tutI+':'+tutHist.length+':'+st.day+':'+st.status;if(tutBkC.key===key)return tutBkC.k;
+  const now={draft,dayPhase,shopTab,trickPick,scoreOpen,placeMode,sel,pick,atkPop,movePick,movePop};let res=-1;pick={from:null,to:null};atkPop=null;movePick=null;movePop=null;
+  // the latest earlier step that would stay put once its state is restored (not one the game would skip straight past)
+  for(let k=(tutHist.length&&tutHist[tutHist.length-1].i===tutI?tutHist.length-2:tutHist.length-1);k>=0;k--){const h=tutHist[k];if(h.day!==st.day||h.status!==st.status||h.rp)break;tutApply(h);const s=TSTEPS[h.i];let pass=false;try{pass=!s.next&&!!s.done&&s.done()}catch(e){}if(!pass){res=k;break}}
+  draft=now.draft;dayPhase=now.dayPhase;shopTab=now.shopTab;trickPick=now.trickPick;scoreOpen=now.scoreOpen;placeMode=now.placeMode;sel=now.sel;pick=now.pick;atkPop=now.atkPop;movePick=now.movePick;movePop=now.movePop;tutBkC={key,k:res};return res}
+function tutBack(){const k=tutCanBack();if(k<0)return;const h=tutHist[k];tutApply(h);dirty=true;pick={from:null,to:null};movePick=null;atkPop=null;movePop=null;tutHist.length=k+1;for(let j=h.i+1;j<TSTEPS.length;j++)delete TSTEPS[j]._in;tutI=h.i;tutHold=Date.now()+400;render();tutDraw()}
+let tutHold=0;
+function tutTick(){if(!TUT||!st||tutBusy)return;if(Date.now()<tutHold){tutDraw();return}let g=0;while(g++<40){const s=tutStep();if(s&&s.skipIf&&s.skipIf()){tutI++;continue}if(s&&s.enter&&!s._in){s._in=1;tutBusy=true;Promise.resolve(s.enter()).finally(()=>{setTimeout(()=>{tutBusy=false;tutTick()},250)});return}if(!s||!s.done)break;let ok=false;try{ok=s.done()}catch(e){}if(!ok)break;tutI++;if(s.after)try{s.after()}catch(e){}}try{tutDrive()}catch(e){}tutSnap();tutDraw()}
 let tfxT=null,tfxId=null,tfxGen=0;
 function tutFx(id){if(id===tfxId)return;tfxId=id;clearInterval(tfxT);const gen=++tfxGen;let L=document.getElementById('tutfx');if(!L){L=document.createElement('div');L.id='tutfx';L.setAttribute('aria-hidden','true');document.body.appendChild(L)}L.innerHTML='';if(!id||!st)return;
   const rect=i=>{const e=tCorner(i);return e&&e.getBoundingClientRect()},col=crewColor(me);
@@ -3138,15 +3150,17 @@ function tutDraw(){let root=document.getElementById('tut');if(!root){root=docume
   tutFx(s.fx||null);
   let el=null;try{el=s.el?s.el():null}catch(e){}let r=el&&el.getBoundingClientRect();const vw=innerWidth,vh=innerHeight;
   if(r&&s.area){const xs=[r,...s.area().filter(Boolean).map(e=>e.getBoundingClientRect())];const l=Math.min(...xs.map(q=>q.left)),t=Math.min(...xs.map(q=>q.top)),rr=Math.max(...xs.map(q=>q.right)),b=Math.max(...xs.map(q=>q.bottom));r={left:l,top:t,right:rr,bottom:b,width:rr-l,height:b-t}}
-  const ok=r&&r.width>0&&r.bottom>0&&r.top<vh;const round=el&&el.matches&&el.matches('[data-act="corner"]');
+  const round=el&&el.matches&&el.matches('[data-act="corner"]');
+  if(round&&!s.area){const c=el.querySelector('circle:not(.allyring)');if(c){const q=c.getBoundingClientRect(),d=Math.max(q.width,q.height),mx=q.left+q.width/2,my=q.top+q.height/2;r={left:mx-d/2,top:my-d/2,right:mx+d/2,bottom:my+d/2,width:d,height:d}}}
+  const ok=r&&r.width>0&&r.bottom>0&&r.top<vh;
   const tight=!!(el&&el.matches&&el.matches('[data-act="shoptab"]'));const pad=round?4:tight?0:6,hole=ok?`<div class="tut-hole ${round?'round':''} ${tight?'tight':''}" style="left:${r.left-pad}px;top:${r.top-pad}px;width:${r.width+pad*2}px;height:${r.height+pad*2}px"></div>`:'<div class="tut-dim"></div>';
   const n=TSTEPS.indexOf(s)+1,low=ok&&r.top+r.height/2<vh*.5,cw=Math.min(380,vw-24),tp=document.querySelector('.top'),th=tp?tp.getBoundingClientRect().bottom:0;
   const cpos=s.fin?`left:${(vw-cw)/2}px;bottom:calc(12px + env(safe-area-inset-bottom,0px))`:!ok?`left:${(vw-cw)/2}px;top:50%;transform:translateY(-50%)`:low?`left:${(vw-cw)/2}px;bottom:calc(12px + env(safe-area-inset-bottom,0px))`:`left:${(vw-cw)/2}px;top:${th+8}px`;
-  const html=`${hole}<div id="tut-card" class="tut-card" style="${cpos};width:${cw}px" role="dialog" aria-live="polite"><div class="tut-top"><span class="coach-n">Tutorial</span><span class="tut-prog" aria-hidden="true"><i style="width:${Math.round(n/TSTEPS.length*100)}%"></i></span><button class="linkbtn small" data-tut="skip">${s.fin?'':'Skip tutorial'}</button></div><p>${typeof s.t==='function'?s.t():s.t}</p>${s.next?`<div class="row"><button class="btn primary" data-tut="next">${s.next}</button></div>`:s.fin?`<div class="row"><button class="btn primary" data-tut="finish">Play a real game</button></div>`:''}</div>`;
+  const html=`${hole}<div id="tut-card" class="tut-card" style="${cpos};width:${cw}px" role="dialog" aria-live="polite"><div class="tut-top"><span class="coach-n">Tutorial</span><span class="tut-prog" aria-hidden="true"><i style="width:${Math.round(n/TSTEPS.length*100)}%"></i></span><button class="linkbtn small" data-tut="skip">${s.fin?'':'Skip tutorial'}</button></div><p>${typeof s.t==='function'?s.t():s.t}</p>${(()=>{const bk=tutCanBack()>=0?`<button class="btn tut-back" data-tut="back" aria-label="Previous step">‹ Back</button>`:'';const main=s.next?`<button class="btn primary" data-tut="next">${s.next}</button>`:s.fin?`<button class="btn primary" data-tut="finish">Play a real game</button>`:'';return bk||main?`<div class="row tut-btns">${bk}${main}</div>`:''})()}</div>`;
   if(root._h!==html){root._h=html;root.innerHTML=html}}
 if(TUT){
   document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-tut]');if(b){e.stopImmediatePropagation();e.preventDefault();const a=b.dataset.tut;
-      if(a==='next'){if(tutBusy)return;tutI++;tutTick()}else if(a==='skip'||a==='finish')tutExit();return}
+      if(a==='next'){if(tutBusy)return;tutI++;tutTick()}else if(a==='back'){if(tutBusy)return;tutBack()}else if(a==='skip'||a==='finish')tutExit();return}
     const s=tutStep();if(!s)return;if(tutAllowed().some(x=>x&&x.contains(e.target)))return;e.stopImmediatePropagation();e.preventDefault()},true);
   setInterval(tutTick,200);
 }
