@@ -26,7 +26,7 @@ rep("""<h2>Open this in Claude to play</h2><p class="muted">The game keeps its b
 rep("Sign in to Claude to host or join.", "Connecting…")
 # ---- lobby: invite box with the game code ----
 rep("app.innerHTML=html+(tab==='rules'?`<div class=\"row\"><button class=\"btn\" data-act=\"tab\" data-tab=\"board\">← Back to the lobby</button></div>`+rulesView():lobbyView());return}",
-    "app.innerHTML=html+(tab==='rules'?`<div class=\"row\"><button class=\"btn\" data-act=\"tab\" data-tab=\"board\">← Back to the lobby</button></div>`+rulesView():LL.inviteHTML()+lobbyView());return}")
+    "app.innerHTML=html+(tab==='rules'?`<div class=\"row\"><button class=\"btn\" data-act=\"tab\" data-tab=\"board\">← Back to the lobby</button></div>`+rulesView():lobbyView());return}")
 # ---- placeholder ad breaks off by default for friend testing (?ads=1 turns them on) ----
 rep("adsOn=()=>{try{return localStorage.getItem('sc-ads')!=='0'}catch(e){return true}};",
     "adsOn=()=>{if(/[?&]ads=1/.test(location.search))return true;try{return localStorage.getItem('sc-ads')==='1'}catch(e){return false}};")
