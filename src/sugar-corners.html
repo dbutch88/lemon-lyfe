@@ -1946,7 +1946,7 @@ function awayPanel(){const p=myP();if(!p||p.alive===false||!p.cpu||(st.status!==
   return p.cpu==='idle'?`<div class="panel away">${avatar(charOf(me),p.color,40)}<div><strong>The computer ran your crew while you were away.</strong><p class="small muted">You missed ${MISS_LIMIT} turns in a row. Jump back in whenever you're ready.</p></div><button class="btn primary" data-act="reclaim">Take back control</button></div>`
     :`<div class="panel away">${avatar(charOf(me),p.color,40)}<div><strong>You conceded.</strong><p class="small muted">The computer runs ${esc(p.name)} now. You can keep watching.</p></div></div>`}
 /* test controls: only on a device signed in with the tester access code (kept as a SHA-256 hash, never in plain text) */
-const TESTER_HASH='6aac336703e7caa455fba7bd8fba9ced9296cbdea94dbe3347096ae3936d3212';let testerOk=false;
+const TESTER_HASH='03f1962ddca67e75bdfbda76a7dfb94219a01fcfa685ae805972b53daa9afdf6';let testerOk=false;
 (async()=>{try{const k=localStorage.getItem('ll-access');if(k&&crypto&&crypto.subtle){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(k));testerOk=[...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('')===TESTER_HASH;if(testerOk&&st)render()}}catch(e){}})();
 const isTester=()=>!window.LL||testerOk;
 function adminDrawer(){

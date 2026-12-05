@@ -1055,7 +1055,7 @@ const mkHide=k=>{mkMem[k]=1;try{localStorage.setItem(mkHideKey(k),'1')}catch(e){
 function newsPill(){const e=evToday(st);
   if(e)return mkHidden('day'+st.day)?'':`<div class="newspill k-${e.k}" role="status"><span class="ni" aria-hidden="true">${STREET_ICON[e.k]}</span><span><b>Market Day: ${STREET[e.k].n}</b> · ${esc(STREET[e.k].b)}</span><button class="pillx" data-act="mk-hide" data-k="day${st.day}" aria-label="Hide Market Day banner">✕</button></div>`;
   return''}
-let vm=(()=>{try{const v=localStorage.getItem('sc-vm');return v==='board'||v==='panel'?v:'split'}catch(e){return 'split'}})();
+let vm=(()=>{if(TUT)return 'split';try{const v=localStorage.getItem('sc-vm');return v==='board'||v==='panel'?v:'split'}catch(e){return 'split'}})();
 const VM_EXP='<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M3 8V3h5M17 8V3h-5M3 12v5h5M17 12v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const VM_SHR='<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M8 3v5H3M12 3v5h5M8 17v-5H3M12 17v-5h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const vmBoardBtn=()=>vm==='board'?`<button class="vmbtn on" data-act="vm" data-v="split" aria-label="Show the action panel again">${VM_SHR}<span>Show actions</span></button>`:`<button class="vmbtn" data-act="vm" data-v="board" aria-label="Expand the board to full view">${VM_EXP}<span>Full board</span></button>`;
@@ -1123,24 +1123,45 @@ function lobbyView(){
     const mb=(m,t)=>`<button role="tab" data-act="lmode" data-m="${m}" aria-pressed="${lm===m}" aria-selected="${lm===m}">${t}</button>`;
     const lenSeg=`<div class="field lenfield"><label>Length</label><div class="seg lens" role="group" aria-label="Game length">${['std','long','xl'].map(l=>`<button data-act="llen" data-l="${l}" aria-pressed="${lobbyLen===l}">${LEN_NAME[l]}</button>`).join('')}</div><span class="small muted lenhint">First to <b>${LEN_PTS[lobbyLen][1]}</b> points (${LEN_PTS[lobbyLen][0]} with 3 crews)</span></div>`;
     const slider=`<div class="field lenfield"><label for="f-len">${lm==='campaign'?'Days':'Turns'} <span class="small muted">${LEN_MIN}–${lmax}</span> <output id="f-len-out" class="lenout">${len}</output></label><input id="f-len" type="range" min="${LEN_MIN}" max="${lmax}" step="5" value="${len}" aria-valuetext="${len} ${lm==='campaign'?'days':'turns'}"></div>`;
-    return tutCard()+`<div class="panel"><div class="seg modes" role="tablist" aria-label="Type">${mb('game','Game')}${mb('lcs','Last Crew Standing')}</div>
+    const tgt=targetFor(lobbyLen,lobbyCrews),sd=lobbySudden?`Sudden Death from turn ${lobbySudden}`:'No Sudden Death';
+    const sumRows=[['Crews',lobbyCrews],['Game',lm==='lcs'?'Last Crew Standing':LEN_NAME[lobbyLen]],['Turn time',fmtTurn(tsel)],['Rules',lobbyBasic?'Basic':'Full'],['Market Days',lobbyNews?'On':'Off']];
+    const segB=(act,attr,v,on,t)=>`<button data-act="${act}" data-${attr}="${v}" aria-pressed="${on}">${t}</button>`;
+    const setRow=(lbl,ctl,note)=>`<div class="setrow"><span class="setlbl">${lbl}</span><div class="setctl">${ctl}${note?`<span class="small muted setnote">${note}</span>`:''}</div></div>`;
+    const adv=[
+      setRow('Crews',`<div class="seg">${[2,3,4,5,6].map(n=>segB('lcrews','n',n,lobbyCrews===n,n)).join('')}</div>`,lobbyCrews<ALLY_MIN?`Alliances need ${ALLY_MIN}+ crews.`:''),
+      setRow('Type',`<div class="seg modes" role="tablist" aria-label="Type">${mb('game','Points')}${mb('lcs','Last Crew Standing')}</div>`),
+      lm==='game'?setRow('Length',`<div class="seg lens" role="group" aria-label="Game length">${['std','long','xl'].map(l=>segB('llen','l',l,lobbyLen===l,LEN_NAME[l])).join('')}</div>`,`First to ${tgt} points`):
+        setRow('Sudden Death',`<div class="seg sds" role="group" aria-label="Sudden Death starts">${SUDDEN_OPTS.map(v=>segB('lsd','v',v,lobbySudden===v,v?'Turn '+v:'Off')).join('')}</div>`,lobbySudden?`From turn ${lobbySudden}, every crew loses its least-guarded corner each night, and one more every ${SD_RAMP} nights.`:'The game runs until one crew is left.'),
+      setRow('Turn time',`<select id="f-turn">${TURN_OPTS.filter(m=>lm==='lcs'||m<1440).map(m=>`<option value="${m}" ${m===tsel?'selected':''}>${fmtTurn(m)}</option>`).join('')}</select>`),
+      setRow('Rules',`<div class="seg rulesseg" role="group" aria-label="Rules">${segB('lbasic','v',1,lobbyBasic,'Basic')}${segB('lbasic','v',0,!lobbyBasic,'Full')}</div>`,lobbyBasic?'Great for a first game: no Dirty Tricks, Bank of Mom &amp; Dad, or Alliances.':'Everything on: Dirty Tricks, the Bank of Mom &amp; Dad, and Alliances.'),
+      setRow('Market Days',`<div class="seg">${segB('lnews','v',1,lobbyNews,'On')}${segB('lnews','v',0,!lobbyNews,'Off')}</div>`,'A block-wide event every 5 turns.')].join('');
+    return navRow()+`<div class="panel setuppanel">
       <div class="field">${charSelect(pickChar,{},'pick-char')}</div>
-      ${gm?`<div class="row"><div class="field"><label for="f-turn">Time per turn</label><select id="f-turn">${TURN_OPTS.filter(m=>lm==='lcs'||m<1440).map(m=>`<option value="${m}" ${m===tsel?'selected':''}>${fmtTurn(m)}</option>`).join('')}</select></div>${lm==='lcs'?'<p class="small muted lcsnote">No turn limit.<br>Last crew left wins.</p>':lm==='game'?lenSeg:''}</div>${lm==='lcs'?`<div class="field sdfield"><label>Sudden Death starts on turn</label><div class="seg sds" role="group" aria-label="Sudden Death starts">${SUDDEN_OPTS.map(v=>`<button data-act="lsd" data-v="${v}" aria-pressed="${lobbySudden===v}">${v||'Off'}</button>`).join('')}</div><span class="small muted">${lobbySudden?`From turn ${lobbySudden}, every crew loses its least-guarded corner each night, and one more every ${SD_RAMP} nights.`:'No Sudden Death. The game runs until one crew is left.'}</span></div>`:''}`
-      :`<div class="row"><div class="field"><label for="f-time">Days end at</label><input id="f-time" type="time" value="${esc(formVals['f-time']||'20:00')}"></div>${slider}</div>`}
-      <div class="field rulesfield"><label>Rules</label><div class="seg rulesseg" role="group" aria-label="Rules"><button data-act="lbasic" data-v="1" aria-pressed="${lobbyBasic}">Basic</button><button data-act="lbasic" data-v="0" aria-pressed="${!lobbyBasic}">Full</button></div><span class="small muted">${lobbyBasic?'Great for a first game: no Dirty Tricks, Bank of Mom &amp; Dad, or Alliances.':'Everything on: Dirty Tricks, the Bank of Mom &amp; Dad, and Alliances.'}</span></div>
-      <div class="row createrow"><button class="btn primary" data-act="create" ${me&&canWrite?'':'disabled'}>Open the ${lm==='campaign'?'campaign':'game'} lobby</button><button class="newstog ${lobbyNews?'on':''}" data-act="lnews" data-v="${lobbyNews?0:1}" aria-pressed="${lobbyNews}" title="A block-wide event every 5 turns">Market Days: <b>${lobbyNews?'On':'Off'}</b></button></div>
-      ${me?'':'<p class="small muted">Sign in to Claude to host or join.</p>'}</div>`+how;
+      <div class="setbox">
+        ${lobbyAdv?adv:`<dl class="setgrid">${sumRows.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`}
+        <button class="linkbtn advtog" data-act="ladv" aria-expanded="${lobbyAdv}">${lobbyAdv?'Done':'Advanced Settings'} <span aria-hidden="true">${lobbyAdv?'▴':'▾'}</span></button>
+      </div>
+      <div class="row createrow"><button class="btn primary" data-act="create" ${me&&canWrite?'':'disabled'}>Open the ${lm==='campaign'?'campaign':'game'} lobby</button></div>
+      ${me?'':'<p class="small muted">Sign in to Claude to host or join.</p>'}</div>`;
   }
-  const ids=seatOrder(st),joined=!!st.players[realMe],host=st.hostId===realMe;
-  let h=`<div class="panel"><span class="eyebrow">Lobby · ${ids.length}/6 crews</span><h2>Waiting for crews</h2>
-    <div class="legend">${ids.map((u,k)=>{const cm=charMapFor(st.players)[u];return `<span>${avatar(cm,CHAR_BY[cm]?.color,26)}${esc(st.players[u].name)}${cm?` <span class="muted">“${CHAR_BY[cm].nick}”</span>`:''}${u===st.hostId?' (host)':''}${st.players[u].ctrl?' (test)':''}${st.players[u].bot?' (computer)':''}${u===realMe?' (you)':''}</span>`}).join('')}</div>
-    <p class="small muted">${st.basic?'Basic rules · ':''}${st.news===false?'Market Days off · ':''}${st.mode==='game'?`${st.lcs||!st.maxDays?'Last Crew Standing':'Game'} · ${fmtTurn(Math.round((st.turnMs||300000)/60000))} per turn, recap included${st.lenSet?` · ${LEN_NAME[st.lenSet]}: first to ${targetFor(st.lenSet,Object.keys(st.players).length)} points`:st.maxDays?` · ${st.maxDays} turns`:` · until one crew is left${st.sudden?`, Sudden Death from turn ${st.sudden}`:''}`}.`:`Campaign · days end at ${esc(st.resolveLabel||'the daily deadline')} host time${st.maxDays?`, for ${st.maxDays} days`:', until one crew is left'}.`}</p>`;
-  if(joined&&iPlayLobby())h+=lobbyPick?`<div class="field">${charSelect(charMapFor(st.players)[realMe],takenByOthers(realMe),'set-char')}<button class="linkbtn" data-act="lobby-pick">Done</button></div>`:`<div class="row"><button class="linkbtn" data-act="lobby-pick">Change your character</button></div>`;
+  const ids=seatOrder(st),joined=!!st.players[realMe],host=st.hostId===realMe,seats=Math.max(ids.length,st.seats||6),open=Math.max(0,seats-ids.length);
+  const cmap=charMapFor(st.players),lvlOf=u=>st.players[u].level||st.botLevel||'normal';
+  const crewRow=u=>{const p=st.players[u],cm=cmap[u],tags=[u===st.hostId?'host':'',p.ctrl?'test':'',p.bot&&!host?'computer':'',u===realMe?'you':''].filter(Boolean).join(' · ');
+    let right='';
+    if(u===realMe&&joined&&iPlayLobby())right=`<button class="btn primary lobbtn" data-act="lobby-pick">${lobbyPick?'Done':'Change character'}</button>`;
+    else if(p.bot&&host)right=`<div class="seg lobskill" role="group" aria-label="Computer skill for ${esc(p.name)}">${['easy','normal','hard'].map(l=>`<button data-act="bot-skill" data-u="${u}" data-l="${l}" aria-pressed="${lvlOf(u)===l}">${l[0].toUpperCase()+l.slice(1)}</button>`).join('')}</div><button class="lobx" data-act="rm-bot" data-u="${u}" aria-label="Remove ${esc(p.name)}">✕</button>`;
+    else if(p.bot)right=`<span class="small muted">${lvlOf(u)[0].toUpperCase()+lvlOf(u).slice(1)}</span>`;
+    return `<li class="lobrow">${avatar(cm,CHAR_BY[cm]?.color,34)}<div class="lobwho"><b>${esc(p.name)}</b><span class="small muted">${cm?`“${CHAR_BY[cm].nick}”`:''}${tags?` · ${tags}`:''}</span></div><div class="lobright">${right}</div></li>`};
+  const openRow=()=>`<li class="lobrow open"><span class="seatdot big" aria-hidden="true"></span><div class="lobwho"><span class="muted">Open seat</span></div><div class="lobright">${host?`<button class="btn primary lobbtn" data-act="add-bot" ${canWrite?'':'disabled'}>Add computer crew</button>`:''}</div></li>`;
+  let h=navRow()+`<div class="panel lobpanel"><div class="lobtop"><span class="eyebrow">Lobby · ${ids.length} of ${seats} crews</span><span class="lobtimer" data-since="${st.createdAt||Date.now()}" title="Time in the lobby">⏱ ${fmtWait(Date.now()-(st.createdAt||Date.now()))}</span></div>
+    <div class="lobhero"><svg class="lobwedge" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#f6d32d" stroke="#141414" stroke-width="5"/><circle cx="50" cy="50" r="37" fill="#fff6c2" stroke="#141414" stroke-width="2.5"/>${Array.from({length:8},(_,k)=>`<path d="M50 50 L${(50+34*Math.cos(k*Math.PI/4+.12)).toFixed(1)} ${(50+34*Math.sin(k*Math.PI/4+.12)).toFixed(1)} A34 34 0 0 1 ${(50+34*Math.cos((k+1)*Math.PI/4-.12)).toFixed(1)} ${(50+34*Math.sin((k+1)*Math.PI/4-.12)).toFixed(1)}Z" fill="#fbe25a" stroke="#141414" stroke-width="1.5" stroke-linejoin="round"/>`).join('')}<circle cx="50" cy="50" r="4" fill="#fff6c2" stroke="#141414" stroke-width="1.5"/></svg><h2 class="${open?'lobpulse':''}">${open?'Waiting for crews':'Ready to start'}</h2></div>
+    <ul class="loblist">${ids.map(crewRow).join('')}${Array.from({length:open},openRow).join('')}</ul>`;
+  if(joined&&iPlayLobby()&&lobbyPick)h+=`<div class="field">${charSelect(cmap[realMe],takenByOthers(realMe),'set-char')}</div>`;
   if(!joined&&me){const tk=takenByOthers(null);if(!pickChar||tk[pickChar])pickChar=(CHARS.find(c=>!tk[c.id])||CHARS[0]).id;
-    h+=ids.length>=6?`<p>This lobby is full.</p>`:`<div class="field"><label>Pick your character</label>${charSelect(pickChar,tk,'pick-char')}</div><div class="row"><button class="btn primary" data-act="join" ${canWrite?'':'disabled'}>Join the game</button></div>`}
-  if(host)h+=`<div class="row"><button class="btn" data-act="add-bot" ${ids.length<6&&canWrite?'':'disabled'}>Add a computer crew</button></div><div class="lvlrow"><span class="small"><b>Computer skill</b></span><div class="seg" role="group" aria-label="Computer skill">${['easy','normal','hard'].map(l=>`<button data-act="bot-lvl" data-l="${l}" aria-pressed="${(st.botLevel||'normal')===l}">${l[0].toUpperCase()+l.slice(1)}</button>`).join('')}</div></div><p class="small muted">Computer crews write their own orders every day.</p><div class="row"><button class="btn primary" data-act="start" ${ids.length>=2?'':'disabled'}>Start the game</button><button class="btn" data-act="reset">Cancel lobby</button></div>${resetConfirm()}${ids.length<2?'<p class="small muted">Need at least 2 crews. Share this page with friends as Editors so they can join.</p>':''}`;
+    h+=ids.length>=seats?`<p>This lobby is full.</p>`:`<div class="field"><label>Pick your character</label>${charSelect(pickChar,tk,'pick-char')}</div><div class="row"><button class="btn primary" data-act="join" ${canWrite?'':'disabled'}>Join the game</button></div>`}
+  if(host)h+=`<div class="row lobgo"><button class="btn primary" data-act="start" ${ids.length>=2?'':'disabled'}>Start the game${open&&ids.length>=2?` with ${ids.length}`:''}</button><button class="btn" data-act="reset">Cancel lobby</button></div>${resetConfirm()}${ids.length<2?'<p class="small muted lobnote">Add at least one computer crew to start.</p>':''}`;
   else if(joined)h+=`<p class="small muted">You're in. The host starts the game once everyone has joined.</p>`;
-  return h+`</div>`+how;
+  return h+`</div>`;
 }
 const myCrews=()=>st&&st.players?seatOrder(st).filter(u=>u===realMe||st.players[u].ctrl===realMe):[];
 let confirmConcede=false;
@@ -1184,7 +1205,7 @@ function awayPanel(){const p=myP();if(!p||p.alive===false||!p.cpu||(st.status!==
   return p.cpu==='idle'?`<div class="panel away">${avatar(charOf(me),p.color,40)}<div><strong>The computer ran your crew while you were away.</strong><p class="small muted">You missed ${MISS_LIMIT} turns in a row. Jump back in whenever you're ready.</p></div><button class="btn primary" data-act="reclaim">Take back control</button></div>`
     :`<div class="panel away">${avatar(charOf(me),p.color,40)}<div><strong>You conceded.</strong><p class="small muted">The computer runs ${esc(p.name)} now. You can keep watching.</p></div></div>`}
 /* test controls: only on a device signed in with the tester access code (kept as a SHA-256 hash, never in plain text) */
-const TESTER_HASH='6aac336703e7caa455fba7bd8fba9ced9296cbdea94dbe3347096ae3936d3212';let testerOk=false;
+const TESTER_HASH='03f1962ddca67e75bdfbda76a7dfb94219a01fcfa685ae805972b53daa9afdf6';let testerOk=false;
 (async()=>{try{const k=localStorage.getItem('ll-access');if(k&&crypto&&crypto.subtle){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(k));testerOk=[...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('')===TESTER_HASH;if(testerOk&&st)render()}}catch(e){}})();
 const isTester=()=>!window.LL||testerOk;
 function adminDrawer(){
@@ -1735,7 +1756,7 @@ function applyZoomUi(){const z=document.querySelector('.zoomctl');if(z)z.classLi
 function pokeZoom(){zoomUiUntil=Date.now()+2800;applyZoomUi();clearTimeout(zoomT);zoomT=setTimeout(applyZoomUi,2850)}
 document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('.stage .rp-board'))pokeZoom()},true);
 document.addEventListener('wheel',e=>{if(e.target.closest&&e.target.closest('.stage .rp-board'))pokeZoom()},{capture:true,passive:true});
-let lobbyMode='game',lobbyNews=true,lobbyLen='std',lobbySudden=80,lobbyBasic=(()=>{try{return !localStorage.getItem('sc-played')}catch(e){return true}})();
+let lobbyAdv=false,lobbyCrews=4,lobbyMode='game',lobbyNews=true,lobbyLen='std',lobbySudden=80,lobbyBasic=(()=>{try{return !localStorage.getItem('sc-played')}catch(e){return true}})();
 const SUDDEN_OPTS=[0,60,70,80,90,100];
 const REACTS=['Nice try 😏','Truce?','You’ll pay for that!','GG 🍋','Oops 😬','Watch your corners','Lemonade’s on me','😂'];
 let reacts={},reactSeen={},toasts=[],reactOpen=false,reactAt=0,reactTo='';
@@ -1786,6 +1807,8 @@ document.addEventListener('click',async e=>{
   if(act==='rulesmode'){rMode=el.dataset.m;rIdx=0;rAt=Date.now();rDir=1;return render()}
   if(act==='rtopic'){rMode='all';rIdx=+el.dataset.i;rAt=Date.now();rDir=1;return render()}
   if(act==='rgo'){const i=+el.dataset.i;if(i===rIdx)return;rDir=i>rIdx?1:-1;rIdx=i;rAt=Date.now();return render()}
+  if(act==='lcrews'){lobbyCrews=+el.dataset.n;return render()}
+  if(act==='ladv'){lobbyAdv=!lobbyAdv;return render()}
   if(act==='lmode'){lobbyMode=el.dataset.m;return render()}
   if(act==='llen'){lobbyLen=el.dataset.l;return render()}
   if(act==='lsd'){lobbySudden=+el.dataset.v;return render()}
@@ -1851,11 +1874,11 @@ document.addEventListener('click',async e=>{
   if(act==='pl-clear'){ensureDraft();draft.place={};dirty=true;return render()}
   if(act==='pl-even'){ensureDraft();const mine=cornersOf(st,me),k=mine.length;if(!k)return;const base=Math.floor(START_SOLDIERS/k);let extra=START_SOLDIERS-base*k;draft.place={};
     const order=mine.slice().sort((a,b)=>(hash(st.gameId+':'+a)%97)-(hash(st.gameId+':'+b)%97));order.forEach(i=>{const n=base+(extra>0?1:0);if(extra>0)extra--;if(n)draft.place[i]=n});dirty=true;return render()}
-  if(act==='create'){const name=CHAR_BY[pickChar].name+"'s Crew";
-    const gm=lobbyMode!=='campaign',turnMin=gm?Math.max(1,Math.min(lobbyMode==='lcs'?1440:720,parseInt((document.getElementById('f-turn')||{}).value,10)||5)):0;const tv=(document.getElementById('f-time')||{}).value||'20:00',[hh,mm]=tv.split(':').map(Number),min=hh*60+mm;
+  if(act==='create'){squirt();const name=CHAR_BY[pickChar].name+"'s Crew";
+    const gm=lobbyMode!=='campaign',turnMin=gm?Math.max(1,Math.min(lobbyMode==='lcs'?1440:720,parseInt((document.getElementById('f-turn')||{}).value||formVals['f-turn'],10)||5)):0;const tv=(document.getElementById('f-time')||{}).value||'20:00',[hh,mm]=tv.split(':').map(Number),min=hh*60+mm;
     const lenEl=document.getElementById('f-len'),days=lobbyMode==='lcs'?0:lobbyMode==='game'?LEN_BACKSTOP[lobbyLen]:Math.max(LEN_MIN,Math.min(lobbyMode==='campaign'?CAMP_MAX:LEN_MAX,Math.round((parseInt(lenEl&&lenEl.value,10)||20)/5)*5));
     const lab=new Date(2000,0,1,hh,mm).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
-    return save(()=>stateRef.set({gameId:Math.random().toString(36).slice(2,10),status:'lobby',hostId:me,mode:gm?'game':'campaign',lcs:lobbyMode==='lcs',basic:!!lobbyBasic,sudden:lobbyMode==='lcs'?lobbySudden:0,lenSet:lobbyMode==='game'?lobbyLen:null,news:lobbyNews,turnMs:turnMin*60000,resolveMin:min,resolveLabel:lab,maxDays:days,createdAt:Date.now(),players:{[me]:{name,seat:Date.now(),char:pickChar}}}))}
+    return save(()=>stateRef.set({gameId:Math.random().toString(36).slice(2,10),status:'lobby',hostId:me,mode:gm?'game':'campaign',lcs:lobbyMode==='lcs',basic:!!lobbyBasic,sudden:lobbyMode==='lcs'?lobbySudden:0,lenSet:lobbyMode==='game'?lobbyLen:null,news:lobbyNews,turnMs:turnMin*60000,resolveMin:min,resolveLabel:lab,maxDays:days,seats:lobbyCrews,createdAt:Date.now(),players:{[me]:{name,seat:Date.now(),char:pickChar}}}))}
   if(act==='join'){const name=CHAR_BY[pickChar].name+"'s Crew";
     return save(()=>stateRef.update({players:{[me]:{name,seat:Date.now(),char:pickChar}}}))}
   if(act==='pick-char'){pickChar=el.dataset.c;return render()}
@@ -1868,10 +1891,11 @@ document.addEventListener('click',async e=>{
   if(act==='start'){const ns=startFrom(st);return save(()=>srvAct('start',{},()=>stateRef.set(ns)))}
   if(act==='reset'){confirmReset=true;return render()}
   if(act==='intro-done'){introSeen=true;try{localStorage.setItem('sc-intro','1')}catch(e){}return render()}
-  if(act==='add-bot'){const used=Object.values(st.players).map(p=>p.name),name=BOT_NAMES.find(n=>!used.includes(n))||'Computer crew',
-      styles=Object.keys(BOT_STYLES),nb=Object.values(st.players).filter(p=>p.bot).length,id='b'+Math.random().toString(36).slice(2,10);
-    const tk=takenByOthers(null),fc=(CHARS.find(c=>!tk[c.id])||{}).id||null;
-    return save(()=>stateRef.update({players:{[id]:{name,seat:Date.now(),bot:true,style:styles[nb%styles.length],char:fc}}}))}
+  if(act==='add-bot'||act==='fill-bots'){const ids=Object.keys(st.players),room=Math.max(ids.length,st.seats||6)-ids.length;const n=act==='fill-bots'?room:Math.min(1,room);if(n<1)return render();
+    const used=Object.values(st.players).map(p=>p.name),styles=Object.keys(BOT_STYLES),tk=Object.assign({},takenByOthers(null)),add={};let nb=Object.values(st.players).filter(p=>p.bot).length;
+    for(let k=0;k<n;k++){const name=BOT_NAMES.find(x=>!used.includes(x))||'Computer crew',id='b'+Math.random().toString(36).slice(2,10),fc=(CHARS.find(c=>!tk[c.id])||{}).id||null;used.push(name);if(fc)tk[fc]=1;
+      add[id]={name,seat:Date.now()+k,bot:true,level:st.botLevel||'normal',style:styles[nb++%styles.length],char:fc}}
+    return save(()=>stateRef.update({players:add}))}
   if(act==='add-test'){const n=Object.values(st.players).filter(p=>p.ctrl).length+1,id='t'+Math.random().toString(36).slice(2,10);
     const tk=takenByOthers(null),fc=(CHARS.find(c=>!tk[c.id])||{}).id||null;
     return save(()=>stateRef.update({players:{[id]:{name:'Test crew '+n,seat:Date.now(),ctrl:realMe,char:fc}}}))}
@@ -1886,6 +1910,8 @@ document.addEventListener('click',async e=>{
   if(act==='scout'){const u=el.dataset.u;if(adSeen('scout-'+u)||!adsOn()){scoutOpen=u;return render()}startAd('scout',{u});return render()}
   if(act==='scout-close'){scoutOpen=null;return render()}
   if(act==='ads-t'){try{localStorage.setItem('sc-ads',adsOn()?'0':'1')}catch(x){}adState=null;return render()}
+  if(act==='bot-skill'){const u=el.dataset.u;if(!st.players[u]||!st.players[u].bot)return;return save(()=>stateRef.update({players:{[u]:{level:el.dataset.l}}}))}
+  if(act==='rm-bot'){const u=el.dataset.u;if(!st.players[u]||!st.players[u].bot||st.status!=='lobby')return;const ns=JSON.parse(JSON.stringify(st));delete ns.players[u];return save(()=>stateRef.set(ns))}
   if(act==='bot-lvl'){const l=el.dataset.l;return save(()=>stateRef.update({botLevel:l}))}
   if(!st||!draft&&!['from-here','move-here','attack-this','recruit-here'].includes(act))return;
   if(['from-here','move-here','attack-this','recruit-here'].includes(act)){ensureDraft();
@@ -1909,7 +1935,7 @@ document.addEventListener('click',async e=>{
   if(act==='pause'){if(!st||st.hostId!==realMe)return;return save(()=>st.paused?stateRef.update({paused:false,pauseLeft:null,nextResolveAt:Date.now()+Math.max(5000,st.pauseLeft||st.turnMs||300000)}):stateRef.update({paused:true,pauseLeft:Math.max(0,st.nextResolveAt-Date.now())}))}
   if(act==='show-next'){showOff++;const el=document.getElementById('showcase');if(el){const tmp=document.createElement('div');tmp.innerHTML=showcase();const nw=tmp.firstElementChild;el.replaceWith(nw);const b=nw.querySelector('.showcase');if(b)b.classList.add('in')}return}
   if(act==='score-open'){scoreOpen=!scoreOpen;return render()}
-  if(act==='vm'){vm=el.dataset.v;try{localStorage.setItem('sc-vm',vm)}catch(e){}if(pv){const {W,H}=boardDims;pv.vh=1e6;pv.cx=W/2;pv.cy=H/2}return render()}
+  if(act==='vm'){vm=el.dataset.v;try{if(!TUT)localStorage.setItem('sc-vm',vm)}catch(e){}if(pv){const {W,H}=boardDims;pv.vh=1e6;pv.cx=W/2;pv.cy=H/2}return render()}
   if(act==='mk-hide'){mkHide(el.dataset.k);return render()}
   if(act==='ally-propose'){const u=el.dataset.u;if(!canAlly(st,me,u))return render();notice=`Alliance offer sent to ${st.players[u].name}. They answer on their turn.`;return save(()=>srvAct('ally-propose',{u},()=>stateRef.update({players:{[u]:{offers:{[me]:st.day}}}})))}
   if(act==='ally-cancel'){const u=el.dataset.u;return save(()=>srvAct('ally-cancel',{u},()=>stateRef.update({players:{[u]:{offers:{[me]:0}}}})))}
@@ -2009,6 +2035,28 @@ function memDb(){const S={},subs=[],cl=o=>o==null?o:JSON.parse(JSON.stringify(o)
 const tutDone=()=>{try{return localStorage.getItem('sc-tut-done')==='1'}catch(e){return false}};
 function tutLaunch(){try{Object.keys(localStorage).filter(k=>k.includes('tutorial-1')).forEach(k=>localStorage.removeItem(k));sessionStorage.setItem('ll-tut','1')}catch(e){notice='The tutorial needs browser storage, which is blocked here.';return render()}location.reload()}
 function tutExit(){try{sessionStorage.removeItem('ll-tut');Object.keys(localStorage).filter(k=>k.includes('tutorial-1')).forEach(k=>localStorage.removeItem(k));localStorage.setItem('sc-tut-done','1');['place','sales','shop','recruits','attack','move','send','recap','bank','trick','tricks','ally'].forEach(k=>localStorage.setItem('sc-guide-'+k,'1'))}catch(e){}location.reload()}
+function squirt(){try{
+  const o=document.createElement('div');o.className='squirt';o.setAttribute('aria-hidden','true');
+  const R=70,N=26,pts=[],rnd=(a,b)=>a+Math.random()*(b-a);
+  for(let k=0;k<N;k++){const a=k/N*Math.PI*2,r=R*(Math.random()<.3?rnd(1.08,1.32):rnd(.84,1.02));pts.push([Math.cos(a)*r,Math.sin(a)*r])}
+  let d='';for(let k=0;k<N;k++){const p=pts[k],q=pts[(k+1)%N],m=[(p[0]+q[0])/2,(p[1]+q[1])/2];d+=(k?'':`M${((pts[N-1][0]+p[0])/2).toFixed(1)} ${((pts[N-1][1]+p[1])/2).toFixed(1)}`)+`Q${p[0].toFixed(1)} ${p[1].toFixed(1)} ${m[0].toFixed(1)} ${m[1].toFixed(1)}`}
+  let dots='';for(let k=0;k<9;k++){const a=rnd(0,Math.PI*2),r=rnd(R*1.5,R*2.3),z=rnd(4,11);dots+=`<circle cx="${(Math.cos(a)*r).toFixed(1)}" cy="${(Math.sin(a)*r).toFixed(1)}" r="${z.toFixed(1)}"/>`}
+  const S=R*5;
+  let h=`<svg class="sq-splat" width="${S}" height="${S}" viewBox="${-S/2} ${-S/2} ${S} ${S}"><g fill="#fae27a" fill-opacity=".68" stroke="#e0bb3a" stroke-opacity=".85" stroke-width="2.2"><path d="${d}Z"/>${dots}</g><ellipse cx="-22" cy="-24" rx="22" ry="11" fill="#fff" opacity=".7" transform="rotate(-25 -22 -24)"/><circle cx="18" cy="-34" r="5" fill="#fff" opacity=".9"/></svg>`;
+  // drips run down from the bottom of the splat
+  const cx=window.innerWidth/2,cy=window.innerHeight*.42,vh=window.innerHeight;
+  for(let k=0;k<7;k++){const x=cx+rnd(-R*.85,R*.85),edge=Math.sqrt(Math.max(0,1-((x-cx)/R)**2))*R*.82,w=rnd(7,15),len=rnd(.18,.55)*vh,t=rnd(1.2,1.8),dl=rnd(.45,.8);
+    h+=`<i class="sq-drip" style="left:${x.toFixed(0)}px;top:${(cy+edge-4).toFixed(0)}px;--w:${w.toFixed(0)}px;--h:${len.toFixed(0)}px;--t:${t.toFixed(2)}s;--d:${dl.toFixed(2)}s"></i>`;
+    if(k%2===0)h+=`<i class="sq-dropfall" style="left:${x.toFixed(0)}px;top:${(cy+edge+len).toFixed(0)}px;--w:${(w*1.2).toFixed(0)}px;--d:${(dl+t*.9).toFixed(2)}s"></i>`}
+  h+=`<svg class="sq-lemon" viewBox="0 0 120 120"><ellipse cx="11" cy="60" rx="6" ry="7" fill="#f6d32d" stroke="#141414" stroke-width="4"/><ellipse cx="109" cy="60" rx="6" ry="7" fill="#f6d32d" stroke="#141414" stroke-width="4"/><path d="M14 60c0-24 20-40 46-40s46 16 46 40-20 40-46 40S14 84 14 60z" fill="#f6d32d" stroke="#141414" stroke-width="5"/><path d="M58 20c4-8 12-12 20-10-2 8-10 12-20 10z" fill="#5aa13a" stroke="#141414" stroke-width="4" stroke-linejoin="round"/><ellipse cx="42" cy="46" rx="12" ry="6" fill="#fff" opacity=".55" transform="rotate(-20 42 46)"/></svg>`;
+  o.innerHTML=h;document.body.appendChild(o);setTimeout(()=>o.remove(),3000)}catch(e){}}
+function fmtWait(ms){const t=Math.max(0,Math.floor(ms/1000)),h=Math.floor(t/3600),m=Math.floor(t/60)%60,x=t%60,p=n=>String(n).padStart(2,'0');return h?`${h}:${p(m)}:${p(x)}`:`${m}:${p(x)}`}
+setInterval(()=>{if(document.hidden)return;document.querySelectorAll('.lobtimer[data-since]').forEach(e=>{e.textContent='⏱ '+fmtWait(Date.now()- +e.dataset.since)})},1000);
+function navRow(){if(TUT)return'';const b=[];
+  if(window.LL&&LL.code&&LL.code())b.push(`<button class="btn primary navb" data-ll="switch">Switch game</button>`);
+  b.push(`<button class="btn primary navb" data-act="tut-go">${tutDone()?'Replay the tutorial':'Play the tutorial'}</button>`);
+  b.push(`<button class="btn primary navb" data-act="tab" data-tab="rules">How to play</button>`);
+  return `<div class="navrow" style="--n:${b.length}">${b.join('')}</div>`}
 function tutCard(){if(TUT)return'';return tutDone()?`<div class="row" style="justify-content:center"><button class="linkbtn small" data-act="tut-go">Replay the tutorial</button></div>`
   :`<div class="panel tutcard"><div><b>New to Lemon Lyfe?</b><p class="small muted">Learn the basics in a 5-minute practice game against the computer.</p></div><button class="btn primary" data-act="tut-go">Start the tutorial</button></div>`}
 function tutState(){
@@ -2031,7 +2079,7 @@ const TSTEPS=[
   {id:'hi4',fx:'points',el:()=>tq('.rp-board'),t:'Each corner you hold scores you points, bringing you one step closer to total lemonade domination.</p><p>Let’s play some turns against the computer.',next:'Let’s go'},
   {id:'board',fx:'crews',el:()=>tq('.rp-board'),t:()=>{const c=u=>`style="--tc:${esc(crewColor(u))}"`;return `This is the Board. You’re playing as <span class="tc" data-tc="you" ${c(me)}>Zuri, so your corners are red</span>, with a dark outline. <span class="tc" data-tc="tbot" ${c('tbot')}>Mateo’s Crew is teal</span>, <span class="tc" data-tc="pbot" ${c('pbot')}>Priya’s is gold</span> and <span class="tc" data-tc="kbot" ${c('kbot')}>Kenji’s is purple</span>. <span class="tc" data-tc="empty" style="--tc:#6b6b6b">The dashed white circles are empty corners</span> anyone can claim.`},next:'Got it'},
   {id:'pa',el:()=>tCorner(tutPicks().A),done:()=>(tDraft().place[tutM.A]|0)>=3,t:'Time to place your recruits! You have 20 kids to put on your corners. Tap this corner 3 times to add 3.'},
-  {id:'pb',el:()=>tCorner(tutM.B),done:()=>(tDraft().place[tutM.B]|0)>=4,t:'Nice. Now add 4 here.'},
+  {id:'pb',enter:()=>{ensureDraft();if((draft.place[tutM.B]|0)<4&&placedCount()+4-(draft.place[tutM.B]|0)<=START_SOLDIERS){draft.place[tutM.B]=4;dirty=true;sel=tutM.B;render()}},el:()=>tCorner(tutM.B),t:'Nice. We added 4 recruits to this corner for you.',next:'Next'},
   {id:'ps',el:()=>tq('[data-act="submit"]'),done:()=>st.status!=='setup'||hasOrder(me),t:'Whatever you don’t place gets spread across your other corners. Tap <b>Send Placement</b> to finish. Everyone places at the same time.'},
   {id:'w1',done:()=>st.status==='active'&&!!tq('[data-act="roll-sales"]'),t:'Mateo’s Crew is setting up too…'},
   {id:'roll',el:()=>tq('[data-act="roll-sales"]'),done:()=>!tq('[data-act="roll-sales"]'),t:'<b>Payday!</b> Every turn starts by rolling for sales. You earn your roll × the corners you hold. Tap <b>Roll for Sales</b>.'},
@@ -2054,7 +2102,7 @@ const TSTEPS=[
   {id:'mf',el:()=>tCorner(tutC()),done:()=>movePick===tutM.C||!!movePop,t:'Once a turn you can move kids between your corners. It’s a good way to shore up any vulnerable spots on the board. Tap this corner…'},
   {id:'mt',el:()=>tCorner(tutD()),done:()=>!!movePop,t:'…then this one.'},
   {id:'mok',el:()=>tq('[data-act="mvp-ok"]'),done:()=>!movePop&&!!tDraft().move,t:'Moves happen after the fighting is done. Tap <b>Set Move</b> to confirm.'},
-  {id:'torv',el:()=>tqLast('[data-act="phase"][data-p="review"]'),done:()=>dayPhase==='review',t:'Tap <b>Next: Review</b>.'},
+  {id:'torv',enter:()=>{dayPhase='review';pick={from:null,to:null};movePick=null;atkPop=null;movePop=null;sel=null;render()},done:()=>dayPhase==='review',hold:()=>true,t:''},
   {id:'send',el:()=>tqLast('[data-act="submit"]'),done:()=>hasOrder(me)||!!replay||st.day>=2,t:'Here’s your plan for the night. Tap <b>Send Orders</b>. Every Crew Boss plans at the same time, then the night plays out.'},
   {id:'w2',done:()=>!!replay,t:'Night falls on the block…'},
   {id:'rp0',el:()=>tq('[data-act="rp-next"]'),done:()=>!replay||replay.i>=0,t:'Each turn starts with a recap of the night before. Tap <b>Start the Recap</b>.'},
@@ -2147,7 +2195,19 @@ function tutDrive(){const s=tutStep();if(!s||!s.autoRp||!replay||replay.i<0)retu
   if(Date.now()-tutM.dAt<1600)return;
   const rel=rpRel(),pos=rel.indexOf(replay.i);tutM.dI=null;
   if(pos<0||pos>=rel.length-1)skipReplay();else nextEvent();render()}
-function tutTick(){if(!TUT||!st||tutBusy)return;let g=0;while(g++<40){const s=tutStep();if(s&&s.skipIf&&s.skipIf()){tutI++;continue}if(s&&s.enter&&!s._in){s._in=1;tutBusy=true;Promise.resolve(s.enter()).finally(()=>{setTimeout(()=>{tutBusy=false;tutTick()},250)});return}if(!s||!s.done)break;let ok=false;try{ok=s.done()}catch(e){}if(!ok)break;tutI++;if(s.after)try{s.after()}catch(e){}}try{tutDrive()}catch(e){}tutDraw()}
+let tutHist=[];
+function tutSnap(){if(tutHist.length&&tutHist[tutHist.length-1].i===tutI)return;const s=tutStep();if(!s||s.enter&&s.done||s.autoRp||!s.t)return;
+  tutHist.push({i:tutI,day:st.day,status:st.status,rp:!!replay,draft:draft?JSON.parse(JSON.stringify(draft)):null,dayPhase,shopTab,trickPick,scoreOpen,placeMode,sel})}
+function tutApply(h){draft=h.draft?JSON.parse(JSON.stringify(h.draft)):draft;dayPhase=h.dayPhase;shopTab=h.shopTab;trickPick=h.trickPick;scoreOpen=h.scoreOpen;placeMode=h.placeMode;sel=h.sel}
+let tutBkC={key:'',k:-1};
+function tutCanBack(){if(replay||!st)return -1;const key=tutI+':'+tutHist.length+':'+st.day+':'+st.status;if(tutBkC.key===key)return tutBkC.k;
+  const now={draft,dayPhase,shopTab,trickPick,scoreOpen,placeMode,sel,pick,atkPop,movePick,movePop};let res=-1;pick={from:null,to:null};atkPop=null;movePick=null;movePop=null;
+  // the latest earlier step that would stay put once its state is restored (not one the game would skip straight past)
+  for(let k=(tutHist.length&&tutHist[tutHist.length-1].i===tutI?tutHist.length-2:tutHist.length-1);k>=0;k--){const h=tutHist[k];if(h.day!==st.day||h.status!==st.status||h.rp)break;tutApply(h);const s=TSTEPS[h.i];let pass=false;try{pass=!s.next&&!!s.done&&s.done()}catch(e){}if(!pass){res=k;break}}
+  draft=now.draft;dayPhase=now.dayPhase;shopTab=now.shopTab;trickPick=now.trickPick;scoreOpen=now.scoreOpen;placeMode=now.placeMode;sel=now.sel;pick=now.pick;atkPop=now.atkPop;movePick=now.movePick;movePop=now.movePop;tutBkC={key,k:res};return res}
+function tutBack(){const k=tutCanBack();if(k<0)return;const h=tutHist[k];tutApply(h);dirty=true;pick={from:null,to:null};movePick=null;atkPop=null;movePop=null;tutHist.length=k+1;for(let j=h.i+1;j<TSTEPS.length;j++)delete TSTEPS[j]._in;tutI=h.i;tutHold=Date.now()+400;render();tutDraw()}
+let tutHold=0;
+function tutTick(){if(!TUT||!st||tutBusy)return;if(Date.now()<tutHold){tutDraw();return}let g=0;while(g++<40){const s=tutStep();if(s&&s.skipIf&&s.skipIf()){tutI++;continue}if(s&&s.enter&&!s._in){s._in=1;tutBusy=true;Promise.resolve(s.enter()).finally(()=>{setTimeout(()=>{tutBusy=false;tutTick()},250)});return}if(!s||!s.done)break;let ok=false;try{ok=s.done()}catch(e){}if(!ok)break;tutI++;if(s.after)try{s.after()}catch(e){}}try{tutDrive()}catch(e){}tutSnap();tutDraw()}
 let tfxT=null,tfxId=null,tfxGen=0;
 function tutFx(id){if(id===tfxId)return;tfxId=id;clearInterval(tfxT);const gen=++tfxGen;let L=document.getElementById('tutfx');if(!L){L=document.createElement('div');L.id='tutfx';L.setAttribute('aria-hidden','true');document.body.appendChild(L)}L.innerHTML='';if(!id||!st)return;
   const rect=i=>{const e=tCorner(i);return e&&e.getBoundingClientRect()},col=crewColor(me);
@@ -2179,15 +2239,17 @@ function tutDraw(){let root=document.getElementById('tut');if(!root){root=docume
   tutFx(s.fx||null);
   let el=null;try{el=s.el?s.el():null}catch(e){}let r=el&&el.getBoundingClientRect();const vw=innerWidth,vh=innerHeight;
   if(r&&s.area){const xs=[r,...s.area().filter(Boolean).map(e=>e.getBoundingClientRect())];const l=Math.min(...xs.map(q=>q.left)),t=Math.min(...xs.map(q=>q.top)),rr=Math.max(...xs.map(q=>q.right)),b=Math.max(...xs.map(q=>q.bottom));r={left:l,top:t,right:rr,bottom:b,width:rr-l,height:b-t}}
-  const ok=r&&r.width>0&&r.bottom>0&&r.top<vh;const round=el&&el.matches&&el.matches('[data-act="corner"]');
+  const round=el&&el.matches&&el.matches('[data-act="corner"]');
+  if(round&&!s.area){const c=el.querySelector('circle:not(.allyring)');if(c){const q=c.getBoundingClientRect(),d=Math.max(q.width,q.height),mx=q.left+q.width/2,my=q.top+q.height/2;r={left:mx-d/2,top:my-d/2,right:mx+d/2,bottom:my+d/2,width:d,height:d}}}
+  const ok=r&&r.width>0&&r.bottom>0&&r.top<vh;
   const tight=!!(el&&el.matches&&el.matches('[data-act="shoptab"]'));const pad=round?4:tight?0:6,hole=ok?`<div class="tut-hole ${round?'round':''} ${tight?'tight':''}" style="left:${r.left-pad}px;top:${r.top-pad}px;width:${r.width+pad*2}px;height:${r.height+pad*2}px"></div>`:'<div class="tut-dim"></div>';
   const n=TSTEPS.indexOf(s)+1,low=ok&&r.top+r.height/2<vh*.5,cw=Math.min(380,vw-24),tp=document.querySelector('.top'),th=tp?tp.getBoundingClientRect().bottom:0;
   const cpos=s.fin?`left:${(vw-cw)/2}px;bottom:calc(12px + env(safe-area-inset-bottom,0px))`:!ok?`left:${(vw-cw)/2}px;top:50%;transform:translateY(-50%)`:low?`left:${(vw-cw)/2}px;bottom:calc(12px + env(safe-area-inset-bottom,0px))`:`left:${(vw-cw)/2}px;top:${th+8}px`;
-  const html=`${hole}<div id="tut-card" class="tut-card" style="${cpos};width:${cw}px" role="dialog" aria-live="polite"><div class="tut-top"><span class="coach-n">Tutorial</span><span class="tut-prog" aria-hidden="true"><i style="width:${Math.round(n/TSTEPS.length*100)}%"></i></span><button class="linkbtn small" data-tut="skip">${s.fin?'':'Skip tutorial'}</button></div><p>${typeof s.t==='function'?s.t():s.t}</p>${s.next?`<div class="row"><button class="btn primary" data-tut="next">${s.next}</button></div>`:s.fin?`<div class="row"><button class="btn primary" data-tut="finish">Play a real game</button></div>`:''}</div>`;
+  const html=`${hole}<div id="tut-card" class="tut-card" style="${cpos};width:${cw}px" role="dialog" aria-live="polite"><div class="tut-top"><span class="coach-n">Tutorial</span><span class="tut-prog" aria-hidden="true"><i style="width:${Math.round(n/TSTEPS.length*100)}%"></i></span><button class="linkbtn small" data-tut="skip">${s.fin?'':'Skip tutorial'}</button></div><p>${typeof s.t==='function'?s.t():s.t}</p>${(()=>{const bk=tutCanBack()>=0?`<button class="btn tut-back" data-tut="back" aria-label="Previous step">‹ Back</button>`:'';const main=s.next?`<button class="btn primary" data-tut="next">${s.next}</button>`:s.fin?`<button class="btn primary" data-tut="finish">Play a real game</button>`:'';return bk||main?`<div class="row tut-btns">${bk}${main}</div>`:''})()}</div>`;
   if(root._h!==html){root._h=html;root.innerHTML=html}}
 if(TUT){
   document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-tut]');if(b){e.stopImmediatePropagation();e.preventDefault();const a=b.dataset.tut;
-      if(a==='next'){if(tutBusy)return;tutI++;tutTick()}else if(a==='skip'||a==='finish')tutExit();return}
+      if(a==='next'){if(tutBusy)return;tutI++;tutTick()}else if(a==='back'){if(tutBusy)return;tutBack()}else if(a==='skip'||a==='finish')tutExit();return}
     const s=tutStep();if(!s)return;if(tutAllowed().some(x=>x&&x.contains(e.target)))return;e.stopImmediatePropagation();e.preventDefault()},true);
   setInterval(tutTick,200);
 }
