@@ -48,3 +48,15 @@ console.log('all checks passed');
   assert(applyAct(s, 'c', 'concede', {}, false).players.c.cpu === 'conceded', 'concede');
   console.log('requests ok');
 }
+
+// cleanup ages
+{
+  const { staleReason } = require('./night'), D = 864e5, now = Date.now();
+  assert(staleReason('lobby', now - 8 * D, now), 'old lobby removed');
+  assert(!staleReason('lobby', now - 6 * D, now), 'recent lobby kept');
+  assert(!staleReason('over', now - 20 * D, now), 'recent finished game kept');
+  assert(staleReason('over', now - 31 * D, now), 'old finished game removed');
+  assert(!staleReason('active', now - 10 * D, now), 'running game kept');
+  assert(staleReason(undefined, now - 40 * D, now), 'very old unlabelled game removed');
+  console.log('cleanup ok');
+}

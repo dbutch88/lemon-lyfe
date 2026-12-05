@@ -67,3 +67,13 @@ function applyAct(state, actor, kind, args, tester) {
 }
 
 module.exports.applyAct = applyAct;
+
+/* Which games the daily cleanup removes. s = stored status, t = last write (ms). */
+const DAY = 864e5;
+const KEEP = { lobby: 7 * DAY, setup: 7 * DAY, over: 30 * DAY, active: 30 * DAY };
+function staleReason(s, t, now) {
+  const age = now - (t || 0), keep = KEEP[s] || 30 * DAY;
+  return age > keep ? `${s || 'unknown'} game untouched for ${Math.floor(age / DAY)} days` : null;
+}
+module.exports.staleReason = staleReason;
+module.exports.KEEP_MIN = Math.min(...Object.values(KEEP));

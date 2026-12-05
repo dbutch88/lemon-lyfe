@@ -1,12 +1,13 @@
 /* Lemon Lyfe server: runs each game's night on Firebase instead of on a player's phone.
    - When a player sends orders, check whether everyone is in; if so, run the night.
    - Every minute, run any game whose turn timer has run out.
+   - Every night, delete abandoned lobbies and long-finished games.
    Game docs live at games/<CODE>/..., each storing its JSON in field "j" (see ll_backend.js). */
 const { onDocumentWritten } = require('firebase-functions/v2/firestore');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { setGlobalOptions, logger } = require('firebase-functions/v2');
 const admin = require('firebase-admin');
-const { nextState, dueAt, applyAct } = require('./night');
+const { nextState, dueAt, applyAct, staleReason, KEEP_MIN } = require('./night');
 const eng = require('./engine');
 const crypto = require('crypto');
 
@@ -115,3 +116,21 @@ exports.tick = onSchedule({ schedule: 'every 1 minutes', timeoutSeconds: 120 }, 
 });
 
 module.exports.runNight = runNight;
+
+// Daily cleanup: lobbies nobody started (7 days), finished games (30 days),
+// and games nobody has touched in 30 days (for example, left paused).
+exports.cleanup = onSchedule({ schedule: '15 4 * * *', timeZone: 'America/Toronto', timeoutSeconds: 540 }, async () => {
+  const now = Date.now();
+  const q = await db.collectionGroup('game').where('t', '<', now - KEEP_MIN).limit(400).get();
+  let n = 0;
+  for (const d of q.docs) {
+    if (d.id !== 'state' || n >= 150) continue;
+    const why = staleReason(d.data().s, d.data().t, now);
+    if (!why) continue;
+    const gameRef = d.ref.parent.parent; // games/<CODE>
+    await db.recursiveDelete(gameRef);
+    logger.info('removed game', { code: gameRef.id, why });
+    n++;
+  }
+  logger.info('cleanup done', { removed: n });
+});
