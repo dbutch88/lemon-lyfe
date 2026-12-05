@@ -106,42 +106,60 @@ window.LL=(()=>{
   const linkFor=c=>location.origin+location.pathname+'?g='+c+(MOCK?'&mock=1':'');
   function go(c){code=c;store.set(LAST,c);const u=new URL(location.href);u.searchParams.set('g',c);history.replaceState(null,'',u)}
   const tutSeen=()=>store.get('sc-tut-done')==='1';
+  /* ---------- title screen ---------- */
+  const HERO=`<svg class="tt-hero" viewBox="0 0 360 250" role="img" aria-label="A lemonade stand with a pitcher of lemonade, cups, lemons and stacks of cash"><defs><pattern id="tt-stripe" width="36" height="10" patternUnits="userSpaceOnUse"><rect width="18" height="10" fill="#f7d538"/><rect x="18" width="18" height="10" fill="#fffaf0"/></pattern></defs><ellipse cx="180" cy="236" rx="160" ry="11" fill="#141414" opacity=".12"/><rect x="74" y="40" width="10" height="150" fill="#b9773e" stroke="#141414" stroke-width="3"/><rect x="276" y="40" width="10" height="150" fill="#b9773e" stroke="#141414" stroke-width="3"/><path d="M58 44h244l14 30H44z" fill="url(#tt-stripe)" stroke="#141414" stroke-width="3" stroke-linejoin="round"/><path d="M44 74q15 14 30 0q15 14 30 0q15 14 30 0q15 14 30 0q15 14 30 0q15 14 30 0q15 14 30 0q15 14 30 0q15 14 32 0" fill="#f7d538" stroke="#141414" stroke-width="3" stroke-linejoin="round"/><rect x="50" y="22" width="260" height="24" rx="5" fill="#2c8a4f" stroke="#141414" stroke-width="3"/><text x="180" y="40" text-anchor="middle" font-family="Bungee, 'Arial Black', sans-serif" font-size="17" fill="#fff" stroke="#141414" stroke-width="1" paint-order="stroke">FRESH LEMONADE</text><rect x="56" y="148" width="248" height="86" rx="4" fill="#d79a5a" stroke="#141414" stroke-width="3"/><g stroke="#141414" stroke-width="2" opacity=".35"><path d="M58 176h244M58 205h244"/></g><rect x="46" y="138" width="268" height="14" rx="4" fill="#b9773e" stroke="#141414" stroke-width="3"/><g transform="rotate(-3 180 190)"><rect x="118" y="164" width="124" height="44" rx="6" fill="#fff6c2" stroke="#141414" stroke-width="3"/><text x="180" y="185" text-anchor="middle" font-family="Bungee, 'Arial Black', sans-serif" font-size="15" fill="#141414">LEMONADE</text><text x="180" y="202" text-anchor="middle" font-family="Bungee, 'Arial Black', sans-serif" font-size="12" fill="#c2372f">25¢</text></g><g class="tt-pitcher"><path d="M96 84h46l-4 54H100z" fill="#e8f6ff" fill-opacity=".85" stroke="#141414" stroke-width="3" stroke-linejoin="round"/><path d="M98 100h42l-3 37h-36z" fill="#f7d538"/><path d="M142 92q16 2 14 18t-16 16" fill="none" stroke="#141414" stroke-width="3"/><circle cx="111" cy="112" r="4" fill="#fffbe0" opacity=".9"/><circle cx="124" cy="124" r="3" fill="#fffbe0" opacity=".9"/><circle cx="132" cy="92" r="9" fill="#fff6c2" stroke="#141414" stroke-width="2.5"/><path d="M132 83v18M123 92h18M126 86l12 12M138 86l-12 12" stroke="#e0b417" stroke-width="1.5"/></g><g><path d="M166 112h20l-3 26h-14z" fill="#fff" stroke="#141414" stroke-width="3" stroke-linejoin="round"/><path d="M168 120h16l-2 17h-12z" fill="#f7d538"/><path d="M194 116h20l-3 22h-14z" fill="#fff" stroke="#141414" stroke-width="3" stroke-linejoin="round"/><path d="M196 123h16l-2 14h-12z" fill="#f7d538"/><path d="M206 116l6-14" stroke="#c2372f" stroke-width="3" stroke-linecap="round"/></g><g class="tt-cash"><g transform="translate(226 118)"><rect x="0" y="12" width="52" height="10" rx="2" fill="#7cc576" stroke="#141414" stroke-width="2.5"/><rect x="2" y="4" width="52" height="10" rx="2" fill="#8fd488" stroke="#141414" stroke-width="2.5"/><rect x="-2" y="-4" width="52" height="10" rx="2" fill="#7cc576" stroke="#141414" stroke-width="2.5"/><rect x="18" y="-5" width="10" height="28" fill="#f7d538" stroke="#141414" stroke-width="2"/><text x="40" y="5" font-family="Bungee, 'Arial Black', sans-serif" font-size="8" fill="#1f5c2e">$</text></g><g transform="translate(240 92) rotate(-8)"><rect x="0" y="8" width="44" height="9" rx="2" fill="#8fd488" stroke="#141414" stroke-width="2.5"/><rect x="2" y="0" width="44" height="9" rx="2" fill="#7cc576" stroke="#141414" stroke-width="2.5"/><rect x="16" y="-1" width="9" height="19" fill="#f7d538" stroke="#141414" stroke-width="2"/></g></g><g class="tt-coins"><ellipse cx="292" cy="136" rx="9" ry="4" fill="#f2c230" stroke="#141414" stroke-width="2"/><ellipse cx="292" cy="131" rx="9" ry="4" fill="#ffd84d" stroke="#141414" stroke-width="2"/><ellipse cx="292" cy="126" rx="9" ry="4" fill="#f2c230" stroke="#141414" stroke-width="2"/></g><g><rect x="300" y="196" width="50" height="36" rx="3" fill="#c98a4b" stroke="#141414" stroke-width="3"/><path d="M302 210h46" stroke="#141414" stroke-width="2" opacity=".4"/><ellipse cx="312" cy="194" rx="10" ry="8" fill="#f7d538" stroke="#141414" stroke-width="2.5"/><ellipse cx="330" cy="192" rx="10" ry="8" fill="#f7d538" stroke="#141414" stroke-width="2.5"/><ellipse cx="321" cy="184" rx="10" ry="8" fill="#f7d538" stroke="#141414" stroke-width="2.5"/><ellipse cx="340" cy="196" rx="8" ry="7" fill="#f7d538" stroke="#141414" stroke-width="2.5"/></g><g><ellipse cx="28" cy="224" rx="12" ry="9" fill="#f7d538" stroke="#141414" stroke-width="2.5" transform="rotate(-20 28 224)"/><path d="M30 214q4-8 12-8q-2 8-12 8z" fill="#5aa13a" stroke="#141414" stroke-width="2"/></g></svg>`;
   function landing(){
     return new Promise(resolve=>{
-      const app=document.getElementById('app'),last=clean(store.get(LAST));
-      const draw=(msg='')=>{app.innerHTML=`<div class="panel llland">
-        <h2>Lemon Lyfe</h2><p class="muted">Kid crews, lemonade stands and turf wars.</p>
-        ${last?`<div class="row"><button class="btn primary" data-ll="cont">Continue game ${esc(last)}</button></div>`:''}
-        <div class="row"><button class="btn ${last?'':'primary'}" data-ll="new">Start a new game</button></div>
-        <div class="row"><button class="btn" data-ll="tut">${tutSeen()?'Replay the tutorial':'New here? Take the 5-minute tutorial'}</button></div>
-        <div class="field"><label for="ll-code">Join with a game code</label><div class="row" style="flex-wrap:nowrap"><input id="ll-code" class="llcode" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="ABCDE"><button class="btn" data-ll="join">Join</button></div></div>
-        ${msg?`<p class="llmsg" role="status">${esc(msg)}</p>`:''}${acctHTML()}</div>`};
+      const app=document.getElementById('app'),last=clean(store.get(LAST));let page='menu',msg='',joinVal='';
+      const done=()=>{window.LL_TITLE=null;app.removeEventListener('click',onClick);app.classList.remove('ttapp');resolve()};
+      const back=`<button class="btn ttback" data-ll="tt-menu">‹ Main menu</button>`;
+      const draw=()=>{window.LL_TITLE=page;app.classList.add('ttapp');
+        if(page==='rules'){app.innerHTML=back+(window.rulesView?window.rulesView():'');return}
+        app.innerHTML=page==='join'?`${back}<div class="panel llland"><h2>Join a game</h2><p class="muted">Type the code your friend sent you.</p>
+            <div class="row" style="flex-wrap:nowrap"><input id="ll-code" class="llcode" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="ABCDE" value="${esc(joinVal)}"><button class="btn primary" data-ll="join">Join</button></div>${msg?`<p class="llmsg" role="status">${esc(msg)}</p>`:''}</div>`
+          :page==='account'?`${back}<div class="panel llland"><h2>My account</h2>${acctHTML(true)}</div>`
+          :`<div class="ttwrap"><div class="tthero">${HERO}</div><h1 class="tttitle">Lemon Lyfe</h1><p class="ttsub">Kid crews. Lemonade stands. Turf wars.</p>
+            <nav class="ttmenu" aria-label="Main menu">
+              ${last?`<button class="ttbtn go" data-ll="cont">▶ Continue</button>`:''}
+              <button class="ttbtn ${last?'':'go'}" data-ll="new">New Game</button>
+              <button class="ttbtn" data-ll="tt-join">Join Game</button>
+              <button class="ttbtn" data-ll="tut">${tutSeen()?'Tutorial':'Tutorial <span>start here</span>'}</button>
+              <button class="ttbtn" data-ll="tt-rules">How to Play</button>
+              <button class="ttbtn" data-ll="tt-account">My Account</button>
+            </nav></div>`;
+        if(page==='join'){const i=document.getElementById('ll-code');if(i)i.focus()}};
+      window.LL_TITLE_DRAW=draw;
       draw();
-      const onClick=async e=>{const b=e.target.closest('[data-ll]');if(b&&/^acct-/.test(b.dataset.ll))return;if(!b||!app.contains(b))return;const a=b.dataset.ll;
+      const onClick=async e=>{const b=e.target.closest('[data-ll]');if(!b||!app.contains(b))return;const a=b.dataset.ll;if(/^acct-/.test(a))return;
+        if(a==='tt-menu'){page='menu';msg='';return draw()}
+        if(a==='tt-join'){page='join';msg='';return draw()}
+        if(a==='tt-account'){page='account';return draw()}
+        if(a==='tt-rules'){if(window.rulesReset)window.rulesReset();page='rules';return draw()}
         if(a==='tut'){try{Object.keys(localStorage).filter(k=>k.includes('tutorial-1')).forEach(k=>localStorage.removeItem(k));sessionStorage.setItem('ll-tut','1')}catch(x){}location.reload();return}
-        if(a==='new'){app.removeEventListener('click',onClick);go(newCode());resolve()}
-        else if(a==='cont'){app.removeEventListener('click',onClick);go(last);resolve()}
-        else if(a==='join'){const c=clean(document.getElementById('ll-code').value);if(c.length<4)return draw('Type the code your friend sent you.');
+        if(a==='new'){go(newCode());done()}
+        else if(a==='cont'){go(last);done()}
+        else if(a==='join'){joinVal=document.getElementById('ll-code').value;const c=clean(joinVal);if(c.length<4){msg='Type the code your friend sent you.';return draw()}
           code=c;const R=raw;let ok=false;try{ok=!!(await R.get('game/state'))}catch(x){}
-          if(!ok){code='';return draw(`No game found with the code ${c}. Check it and try again.`)}
-          app.removeEventListener('click',onClick);go(c);resolve()}};
+          if(!ok){code='';msg='No game with that code. Check it and try again.';return draw()}
+          go(c);done()}};
       app.addEventListener('click',onClick);
       app.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='ll-code'){const b=app.querySelector('[data-ll="join"]');if(b)b.click()}});
     });
   }
 
 
+
   /* ---------- account box (start screen and new-game screen) ---------- */
   let acctMsg='',acctDel=false,acctOpen=false;
   const G_SVG='<svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#4285F4" d="M45 24.5c0-1.6-.1-2.8-.4-4H24v7.6h11.8c-.5 3-2.6 5.6-5.8 7.3l6.5 5C40.6 36.5 45 31.1 45 24.5z"/><path fill="#34A853" d="M24 46c5.9 0 10.9-2 14.5-5.4l-6.5-5c-1.8 1.2-4.3 2.1-8 2.1-6.1 0-11.2-4-13-9.6l-6.8 5.2C7.8 40.6 15.3 46 24 46z"/><path fill="#FBBC05" d="M11 28.1c-.5-1.3-.7-2.7-.7-4.1s.3-2.8.7-4.1l-6.8-5.2C2.8 17.6 2 20.7 2 24s.8 6.4 2.2 9.3z"/><path fill="#EA4335" d="M24 10.3c3.9 0 6.5 1.7 8 3.1l5.9-5.7C34.9 4.9 29.9 2 24 2 15.3 2 7.8 7.4 4.2 14.7l6.8 5.2c1.8-5.6 6.9-9.6 13-9.6z"/></svg>';
-  function acctHTML(){if(!acct)return'';const i=acct.info();
+  function acctHTML(open){if(!acct)return'';const i=acct.info();
     const head=i.signedIn?`👤 Signed in as ${esc(i.name||i.email)}`:'👤 Playing as a guest';
     const body=(i.signedIn?`<span class="small">${i.email?`<span class="muted">${esc(i.email)}</span>`:''}</span><button class="linkbtn small" data-ll="acct-out">Sign out</button>`
         :`<span class="small"><span class="muted">Sign in to keep your games on any phone.</span></span><button class="btn gbtn" data-ll="acct-in">${G_SVG}Sign in with Google</button>`)
       +(acctMsg?`<p class="small bad" role="status">${esc(acctMsg)}</p>`:'')
       +(acctDel?`<div class="concede-box acctdel"><p class="small"><strong>Delete your account?</strong> This removes you from all your games and deletes your data. Computer players take over your crews in games still running. This can't be undone.</p><div class="row"><button class="btn danger" data-ll="acct-del-yes" ${acctDel==='busy'?'disabled':''}>${acctDel==='busy'?'Deleting…':'Delete my account'}</button><button class="btn" data-ll="acct-del-no">Cancel</button></div></div>`
         :`<button class="linkbtn small acctdel-link" data-ll="acct-del">Delete my account…</button>`);
-    return `<details class="llacct" ${acctOpen?'open':''}><summary>${head}</summary><div class="acctrow">${body}</div></details>`}
+    return `<details class="llacct" ${acctOpen||open?'open':''}><summary>${head}</summary><div class="acctrow">${body}</div></details>`}
   const acctRedraw=()=>{acctOpen=true;document.querySelectorAll('.llacct').forEach(d=>{d.outerHTML=acctHTML()})};
   document.addEventListener('toggle',e=>{if(e.target&&e.target.classList&&e.target.classList.contains('llacct'))acctOpen=e.target.open},true);
   document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-ll^="acct-"]');if(!b||!acct)return;e.preventDefault();e.stopPropagation();const a=b.dataset.ll;
@@ -171,7 +189,20 @@ window.LL=(()=>{
   .llcode{flex:1;min-width:0;font:inherit;font-family:var(--mono,monospace);font-size:20px;letter-spacing:.12em;text-transform:uppercase;padding:10px 12px;border:2px solid var(--line,#ccc);border-radius:12px;background:var(--surface,#fff);color:var(--ink,#111)}
   .llmsg{color:var(--bad,#c2372f);font-weight:700;margin:10px 0 0}
   #ll-acc{text-transform:none;letter-spacing:.02em}
-  .llland .row .btn[data-ll="acc"]{flex:0 0 auto;padding-inline:22px}`;
+  .llland .row .btn[data-ll="acc"]{flex:0 0 auto;padding-inline:22px}
+  .ttwrap{display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 0 12px}
+  .tthero{width:100%;max-width:340px}.tt-hero{display:block;width:100%;height:auto}
+  .tttitle{font-family:var(--display,inherit);font-weight:400;font-size:clamp(34px,11vw,46px);line-height:1;margin:2px 0 0;color:var(--lemon,#f7d538);-webkit-text-stroke:2px #141414;paint-order:stroke fill;text-shadow:3px 3px 0 #141414;letter-spacing:.02em;text-align:center}
+  .ttsub{margin:0 0 6px;color:var(--muted);font-weight:700;font-size:14px;text-align:center}
+  .ttmenu{display:flex;flex-direction:column;gap:9px;width:100%;max-width:340px}
+  .ttbtn{font:inherit;font-family:var(--display,inherit);font-size:17px;letter-spacing:.02em;min-height:50px;border:3px solid #141414;border-radius:14px;background:var(--surface,#fff);color:#141414;box-shadow:3px 3px 0 #141414;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .08s}
+  .ttbtn span{font-family:var(--body,inherit);font-size:12px;font-weight:700;opacity:.7;letter-spacing:0}
+  .ttbtn.go{background:var(--lemon,#f7d538)}.ttbtn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #141414}
+  .ttbtn:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+  @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .ttbtn:not(.go){background:#2a312c;color:var(--ink)}}
+  .ttback{align-self:flex-start}
+  @media (prefers-reduced-motion:no-preference){.tt-pitcher{animation:ttbob 3s ease-in-out infinite}.tt-cash{animation:ttbob 3s .4s ease-in-out infinite}}
+  @keyframes ttbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}`;
   document.head.appendChild(css);
 
   /* ---------- access code (friends-only testing) ---------- */
@@ -1606,6 +1637,7 @@ const fmtTime=t=>new Date(t).toLocaleString([], {weekday:'short',hour:'numeric',
 
 /* ---------- rendering ---------- */
 function render(){
+  if(!st&&window.LL_TITLE){if(window.LL_TITLE==='rules'&&window.LL_TITLE_DRAW)LL_TITLE_DRAW();return}
   const ae=document.activeElement;
   if(ae&&ae.closest&&ae.closest('#app')&&(ae.tagName==='INPUT')){pendingRender=true;return}
   pendingRender=false;
@@ -2101,7 +2133,7 @@ function lobbyView(){
         ${lobbyAdv?adv:`<dl class="setgrid">${sumRows.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`}
         <button class="linkbtn advtog" data-act="ladv" aria-expanded="${lobbyAdv}">${lobbyAdv?'Done':'Advanced Settings'} <span aria-hidden="true">${lobbyAdv?'▴':'▾'}</span></button>
       </div>
-      <div class="row createrow"><button class="btn primary" data-act="create" ${me&&canWrite?'':'disabled'}>Open the ${lm==='campaign'?'campaign':'game'} lobby</button></div>${window.LL&&LL.acctHTML?LL.acctHTML():''}
+      <div class="row createrow"><button class="btn primary" data-act="create" ${me&&canWrite?'':'disabled'}>Open the ${lm==='campaign'?'campaign':'game'} lobby</button></div>
       ${me?'':'<p class="small muted">Connecting…</p>'}</div>`;
   }
   const ids=seatOrder(st),joined=!!st.players[realMe],host=st.hostId===realMe,seats=Math.max(ids.length,st.seats||6),open=Math.max(0,seats-ids.length);
@@ -3013,9 +3045,10 @@ function squirt(){try{
   o.innerHTML=h;document.body.appendChild(o);setTimeout(()=>o.remove(),3000)}catch(e){}}
 function fmtWait(ms){const t=Math.max(0,Math.floor(ms/1000)),h=Math.floor(t/3600),m=Math.floor(t/60)%60,x=t%60,p=n=>String(n).padStart(2,'0');return h?`${h}:${p(m)}:${p(x)}`:`${m}:${p(x)}`}
 setInterval(()=>{if(document.hidden)return;document.querySelectorAll('.lobtimer[data-since]').forEach(e=>{e.textContent='⏱ '+fmtWait(Date.now()- +e.dataset.since)})},1000);
+function rulesReset(){rMode='quick';rIdx=0;rAt=0}
 function canLeave(){return !TUT&&!!(window.LL&&LL.leave&&LL.code&&LL.code())}
 function navRow(){if(TUT)return'';const b=[];
-  if(window.LL&&LL.code&&LL.code())b.push(`<button class="btn primary navb" data-ll="switch">Switch game</button>`);
+  if(window.LL&&LL.code&&LL.code())return `<div class="navrow" style="--n:1;max-width:160px"><button class="btn navb" data-ll="switch">‹ Main menu</button></div>`;
   b.push(`<button class="btn primary navb" data-act="tut-go">${tutDone()?'Replay the tutorial':'Play the tutorial'}</button>`);
   b.push(`<button class="btn primary navb" data-act="tab" data-tab="rules">How to play</button>`);
   return `<div class="navrow" style="--n:${b.length}">${b.join('')}</div>`}

@@ -1387,6 +1387,7 @@ const fmtTime=t=>new Date(t).toLocaleString([], {weekday:'short',hour:'numeric',
 
 /* ---------- rendering ---------- */
 function render(){
+  if(!st&&window.LL_TITLE){if(window.LL_TITLE==='rules'&&window.LL_TITLE_DRAW)LL_TITLE_DRAW();return}
   const ae=document.activeElement;
   if(ae&&ae.closest&&ae.closest('#app')&&(ae.tagName==='INPUT')){pendingRender=true;return}
   pendingRender=false;
@@ -1882,7 +1883,7 @@ function lobbyView(){
         ${lobbyAdv?adv:`<dl class="setgrid">${sumRows.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`}
         <button class="linkbtn advtog" data-act="ladv" aria-expanded="${lobbyAdv}">${lobbyAdv?'Done':'Advanced Settings'} <span aria-hidden="true">${lobbyAdv?'▴':'▾'}</span></button>
       </div>
-      <div class="row createrow"><button class="btn primary" data-act="create" ${me&&canWrite?'':'disabled'}>Open the ${lm==='campaign'?'campaign':'game'} lobby</button></div>${window.LL&&LL.acctHTML?LL.acctHTML():''}
+      <div class="row createrow"><button class="btn primary" data-act="create" ${me&&canWrite?'':'disabled'}>Open the ${lm==='campaign'?'campaign':'game'} lobby</button></div>
       ${me?'':'<p class="small muted">Sign in to Claude to host or join.</p>'}</div>`;
   }
   const ids=seatOrder(st),joined=!!st.players[realMe],host=st.hostId===realMe,seats=Math.max(ids.length,st.seats||6),open=Math.max(0,seats-ids.length);
@@ -2794,9 +2795,10 @@ function squirt(){try{
   o.innerHTML=h;document.body.appendChild(o);setTimeout(()=>o.remove(),3000)}catch(e){}}
 function fmtWait(ms){const t=Math.max(0,Math.floor(ms/1000)),h=Math.floor(t/3600),m=Math.floor(t/60)%60,x=t%60,p=n=>String(n).padStart(2,'0');return h?`${h}:${p(m)}:${p(x)}`:`${m}:${p(x)}`}
 setInterval(()=>{if(document.hidden)return;document.querySelectorAll('.lobtimer[data-since]').forEach(e=>{e.textContent='⏱ '+fmtWait(Date.now()- +e.dataset.since)})},1000);
+function rulesReset(){rMode='quick';rIdx=0;rAt=0}
 function canLeave(){return !TUT&&!!(window.LL&&LL.leave&&LL.code&&LL.code())}
 function navRow(){if(TUT)return'';const b=[];
-  if(window.LL&&LL.code&&LL.code())b.push(`<button class="btn primary navb" data-ll="switch">Switch game</button>`);
+  if(window.LL&&LL.code&&LL.code())return `<div class="navrow" style="--n:1;max-width:160px"><button class="btn navb" data-ll="switch">‹ Main menu</button></div>`;
   b.push(`<button class="btn primary navb" data-act="tut-go">${tutDone()?'Replay the tutorial':'Play the tutorial'}</button>`);
   b.push(`<button class="btn primary navb" data-act="tab" data-tab="rules">How to play</button>`);
   return `<div class="navrow" style="--n:${b.length}">${b.join('')}</div>`}
