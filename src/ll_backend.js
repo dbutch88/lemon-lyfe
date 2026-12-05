@@ -65,6 +65,7 @@ window.LL=(()=>{
   function mockRaw(){
     let id=store.get('llmock-uid');if(!id||qs.has('fresh')){id='m'+Math.random().toString(36).slice(2,9);if(!qs.has('fresh'))store.set('llmock-uid',id)}
     uid=qs.get('as')||id;
+    if(qs.has('acct')){let on=false;acct={info:()=>on?{signedIn:true,name:'Test Player',email:'test@example.com'}:{signedIn:false},async signIn(){on=true;return{ok:true}},signOut(){on=false;location.reload()},async deleteAccount(){location.href=location.pathname+'?mock=1&deleted=1'}}}  /* preview the account box in mock mode */
     const K=p=>'llmock:'+code+':'+p,subs=[];
     const read=p=>{const v=store.get(K(p));return v?JSON.parse(v):null};
     const keysUnder=p=>{const pre=K(p)+'/',r=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith(pre)&&!k.slice(pre.length).includes('/'))r.push(k)}return r};
@@ -109,14 +110,14 @@ window.LL=(()=>{
     return new Promise(resolve=>{
       const app=document.getElementById('app'),last=clean(store.get(LAST));
       const draw=(msg='')=>{app.innerHTML=`<div class="panel llland">
-        <h2>Lemon Lyfe</h2><p class="muted">Kid crews, lemonade stands and turf wars. Start a game and send your friends the link, or join theirs.</p>
+        <h2>Lemon Lyfe</h2><p class="muted">Kid crews, lemonade stands and turf wars.</p>
         ${last?`<div class="row"><button class="btn primary" data-ll="cont">Continue game ${esc(last)}</button></div>`:''}
         <div class="row"><button class="btn ${last?'':'primary'}" data-ll="new">Start a new game</button></div>
         <div class="row"><button class="btn" data-ll="tut">${tutSeen()?'Replay the tutorial':'New here? Take the 5-minute tutorial'}</button></div>
         <div class="field"><label for="ll-code">Join with a game code</label><div class="row" style="flex-wrap:nowrap"><input id="ll-code" class="llcode" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="ABCDE"><button class="btn" data-ll="join">Join</button></div></div>
-        ${msg?`<p class="llmsg" role="status">${esc(msg)}</p>`:''}</div>`};
+        ${msg?`<p class="llmsg" role="status">${esc(msg)}</p>`:''}${acctHTML()}</div>`};
       draw();
-      const onClick=async e=>{const b=e.target.closest('[data-ll]');if(!b||!app.contains(b))return;const a=b.dataset.ll;
+      const onClick=async e=>{const b=e.target.closest('[data-ll]');if(b&&/^acct-/.test(b.dataset.ll))return;if(!b||!app.contains(b))return;const a=b.dataset.ll;
         if(a==='tut'){try{Object.keys(localStorage).filter(k=>k.includes('tutorial-1')).forEach(k=>localStorage.removeItem(k));sessionStorage.setItem('ll-tut','1')}catch(x){}location.reload();return}
         if(a==='new'){app.removeEventListener('click',onClick);go(newCode());resolve()}
         else if(a==='cont'){app.removeEventListener('click',onClick);go(last);resolve()}
@@ -128,6 +129,27 @@ window.LL=(()=>{
       app.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='ll-code'){const b=app.querySelector('[data-ll="join"]');if(b)b.click()}});
     });
   }
+
+
+  /* ---------- account box (start screen and new-game screen) ---------- */
+  let acctMsg='',acctDel=false,acctOpen=false;
+  const G_SVG='<svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#4285F4" d="M45 24.5c0-1.6-.1-2.8-.4-4H24v7.6h11.8c-.5 3-2.6 5.6-5.8 7.3l6.5 5C40.6 36.5 45 31.1 45 24.5z"/><path fill="#34A853" d="M24 46c5.9 0 10.9-2 14.5-5.4l-6.5-5c-1.8 1.2-4.3 2.1-8 2.1-6.1 0-11.2-4-13-9.6l-6.8 5.2C7.8 40.6 15.3 46 24 46z"/><path fill="#FBBC05" d="M11 28.1c-.5-1.3-.7-2.7-.7-4.1s.3-2.8.7-4.1l-6.8-5.2C2.8 17.6 2 20.7 2 24s.8 6.4 2.2 9.3z"/><path fill="#EA4335" d="M24 10.3c3.9 0 6.5 1.7 8 3.1l5.9-5.7C34.9 4.9 29.9 2 24 2 15.3 2 7.8 7.4 4.2 14.7l6.8 5.2c1.8-5.6 6.9-9.6 13-9.6z"/></svg>';
+  function acctHTML(){if(!acct)return'';const i=acct.info();
+    const head=i.signedIn?`👤 Signed in as ${esc(i.name||i.email)}`:'👤 Playing as a guest';
+    const body=(i.signedIn?`<span class="small">${i.email?`<span class="muted">${esc(i.email)}</span>`:''}</span><button class="linkbtn small" data-ll="acct-out">Sign out</button>`
+        :`<span class="small"><span class="muted">Sign in to keep your games on any phone.</span></span><button class="btn gbtn" data-ll="acct-in">${G_SVG}Sign in with Google</button>`)
+      +(acctMsg?`<p class="small bad" role="status">${esc(acctMsg)}</p>`:'')
+      +(acctDel?`<div class="concede-box acctdel"><p class="small"><strong>Delete your account?</strong> This removes you from all your games and deletes your data. Computer players take over your crews in games still running. This can't be undone.</p><div class="row"><button class="btn danger" data-ll="acct-del-yes" ${acctDel==='busy'?'disabled':''}>${acctDel==='busy'?'Deleting…':'Delete my account'}</button><button class="btn" data-ll="acct-del-no">Cancel</button></div></div>`
+        :`<button class="linkbtn small acctdel-link" data-ll="acct-del">Delete my account…</button>`);
+    return `<details class="llacct" ${acctOpen?'open':''}><summary>${head}</summary><div class="acctrow">${body}</div></details>`}
+  const acctRedraw=()=>{acctOpen=true;document.querySelectorAll('.llacct').forEach(d=>{d.outerHTML=acctHTML()})};
+  document.addEventListener('toggle',e=>{if(e.target&&e.target.classList&&e.target.classList.contains('llacct'))acctOpen=e.target.open},true);
+  document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-ll^="acct-"]');if(!b||!acct)return;e.preventDefault();e.stopPropagation();const a=b.dataset.ll;
+    if(a==='acct-in'){acctMsg='';const r=await acct.signIn();if(r&&r.msg)acctMsg=r.msg;acctRedraw();if(window.render)try{render()}catch(x){}}
+    else if(a==='acct-out')acct.signOut();
+    else if(a==='acct-del'){acctDel=true;acctMsg='';acctRedraw()}
+    else if(a==='acct-del-no'){acctDel=false;acctRedraw()}
+    else if(a==='acct-del-yes'&&acctDel!=='busy'){acctDel='busy';acctRedraw();try{await acct.deleteAccount()}catch(x){acctDel=true;acctMsg="Couldn't delete your account. Check your connection and try again.";acctRedraw()}}},true);
 
   /* ---------- invite box shown in the lobby ---------- */
   let copied=0;
@@ -193,5 +215,5 @@ window.LL=(()=>{
     if(app)app.innerHTML=`<div class="panel"><h2>Can't reach the game</h2><p class="muted">${esc(msg)}</p><p class="small muted">${esc(c)}</p></div>`}
   // Leave this game: forget it as the last game and go back to the start screen.
   const leave=()=>{try{localStorage.removeItem(LAST)}catch(e){}location.href=location.pathname+(MOCK?'?mock=1':'')};
-  return{connect,fail,inviteHTML,leave,code:()=>code,account:()=>acct};
+  return{connect,fail,inviteHTML,leave,code:()=>code,account:()=>acct,acctHTML};
 })();
