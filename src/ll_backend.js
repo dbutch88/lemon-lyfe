@@ -9,7 +9,7 @@ window.LL=(()=>{
   const FB='https://www.gstatic.com/firebasejs/13.1.0/';
   const qs=new URLSearchParams(location.search),MOCK=qs.has('mock');
   const ALPH='ABCDEFGHJKMNPQRSTUVWXYZ23456789',clean=s=>(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);
-  let code=clean(qs.get('g')),raw=null,uid=null;
+  let code=clean(qs.get('g')),raw=null,uid=null,acct=null;
   const LAST='ll-last-game';
   const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
   const clone=o=>o==null?o:JSON.parse(JSON.stringify(o));
@@ -21,8 +21,26 @@ window.LL=(()=>{
     const cfg=window.LL_FIREBASE;if(!cfg)throw new Error('Firebase is not set up yet');
     const [A,Au,F]=await Promise.all([import(FB+'firebase-app.js'),import(FB+'firebase-auth.js'),import(FB+'firebase-firestore.js')]);
     const app=A.initializeApp(cfg),auth=Au.getAuth(app);
+    await auth.authStateReady();
     if(!auth.currentUser)await Au.signInAnonymously(auth);
     uid=auth.currentUser.uid;
+    /* Google sign-in: linking keeps the same player id, so every game this device has played carries over. */
+    const who=()=>{const u=auth.currentUser,g=u&&u.providerData.find(x=>x.providerId==='google.com');return g?{signedIn:true,name:g.displayName||u.displayName||'',email:g.email||u.email||''}:{signedIn:false}};
+    acct={
+      info:who,
+      async signIn(){const prov=new Au.GoogleAuthProvider();prov.setCustomParameters({prompt:'select_account'});
+        try{await Au.linkWithPopup(auth.currentUser,prov);await auth.currentUser.reload();return{ok:true}}
+        catch(e){const c=e&&e.code||'';
+          if(c==='auth/credential-already-in-use'||c==='auth/email-already-in-use'){
+            const cred=Au.GoogleAuthProvider.credentialFromError(e);if(!cred)return{ok:false,msg:'That Google account is already in use. Try again.'};
+            if(!confirm("This Google account already has Lemon Lyfe games. Switch to it?\n\nGames you've played as a guest on this device won't come with you."))return{ok:false};
+            await Au.signInWithCredential(auth,cred);try{localStorage.removeItem(LAST)}catch(x){}location.href=location.pathname;return{ok:true}}
+          if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request')return{ok:false};
+          if(c==='auth/popup-blocked')return{ok:false,msg:'Your browser blocked the sign-in window. Allow pop-ups for this site and try again.'};
+          if(c==='auth/unauthorized-domain'||c==='auth/operation-not-allowed')return{ok:false,msg:'Google sign-in isn\'t switched on for this site yet.'};
+          return{ok:false,msg:'Sign-in didn\'t work. Check your connection and try again.'}}},
+      async signOut(){if(!confirm('Sign out? Your games stay with your Google account. Sign in again to get them back.'))return;
+        await Au.signOut(auth);try{localStorage.removeItem(LAST);localStorage.removeItem(ACC)}catch(x){}location.href=location.pathname}};
     const fs=F.getFirestore(app);
     const ref=p=>F.doc(fs,'games',code,...p.split('/')),col=p=>F.collection(fs,'games',code,...p.split('/'));
     const val=s=>s.exists()?JSON.parse(s.data().j):null,wrap=o=>{const d={j:JSON.stringify(o),t:Date.now()};if(o&&o.gameId&&typeof o.status==='string'){d.s=o.status;d.h=o.hostId||'';d.c={};for(const k in o.players||{})if(o.players[k]&&o.players[k].ctrl)d.c[k]=o.players[k].ctrl}return d};  /* s = game status, h = host, c = test crews and who runs them: the database rules check these */
@@ -168,5 +186,5 @@ window.LL=(()=>{
     if(app)app.innerHTML=`<div class="panel"><h2>Can't reach the game</h2><p class="muted">${esc(msg)}</p><p class="small muted">${esc(c)}</p></div>`}
   // Leave this game: forget it as the last game and go back to the start screen.
   const leave=()=>{try{localStorage.removeItem(LAST)}catch(e){}location.href=location.pathname+(MOCK?'?mock=1':'')};
-  return{connect,fail,inviteHTML,leave,code:()=>code};
+  return{connect,fail,inviteHTML,leave,code:()=>code,account:()=>acct};
 })();
