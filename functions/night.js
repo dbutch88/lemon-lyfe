@@ -77,3 +77,24 @@ function staleReason(s, t, now) {
 }
 module.exports.staleReason = staleReason;
 module.exports.KEEP_MIN = Math.min(...Object.values(KEEP));
+
+/* Account deletion: take a player out of one game. Returns the new state, or 'delete' to remove the game. */
+const GONE = 'Former player';
+function forgetPlayer(state, uid) {
+  const st = clone(state), P = st.players || {};
+  const mine = Object.keys(P).filter(k => k === uid || (P[k] && P[k].ctrl === uid));
+  if (!mine.length) return null;
+  if (st.status === 'lobby') {
+    if (st.hostId === uid) return 'delete';
+    mine.forEach(k => delete P[k]);
+  } else {
+    mine.forEach(k => {
+      const p = Object.assign({}, P[k], { name: GONE, ctrl: null });
+      if (st.status !== 'over' && p.alive !== false && !p.bot) Object.assign(p, { cpu: 'conceded', style: p.style || 'turtle' });
+      P[k] = p;
+    });
+  }
+  st.players = P;
+  return st;
+}
+module.exports.forgetPlayer = forgetPlayer;

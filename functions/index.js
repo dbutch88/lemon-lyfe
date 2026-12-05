@@ -5,9 +5,10 @@
    Game docs live at games/<CODE>/..., each storing its JSON in field "j" (see ll_backend.js). */
 const { onDocumentWritten } = require('firebase-functions/v2/firestore');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
+const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { setGlobalOptions, logger } = require('firebase-functions/v2');
 const admin = require('firebase-admin');
-const { nextState, dueAt, applyAct, staleReason, KEEP_MIN } = require('./night');
+const { nextState, dueAt, applyAct, staleReason, KEEP_MIN, forgetPlayer } = require('./night');
 const eng = require('./engine');
 const crypto = require('crypto');
 
@@ -16,12 +17,13 @@ admin.initializeApp();
 const db = admin.firestore();
 
 const read = snap => (snap.exists ? JSON.parse(snap.data().j) : null);
+const ids = o => { const s = new Set(); for (const k in o.players || {}) { s.add(k); if (o.players[k] && o.players[k].ctrl) s.add(o.players[k].ctrl); } return [...s]; };
 const ctrlMap = o => { const c = {}; for (const k in o.players || {}) if (o.players[k] && o.players[k].ctrl) c[k] = o.players[k].ctrl; return c; };
 const wrap = obj => {
   const d = { j: JSON.stringify(obj), t: Date.now() };
   const due = dueAt(obj);
   if (due != null) d.due = due;
-  if (obj && obj.gameId && typeof obj.status === 'string') { d.s = obj.status; d.h = obj.hostId || ''; d.c = ctrlMap(obj); } // the database rules read these
+  if (obj && obj.gameId && typeof obj.status === 'string') { d.s = obj.status; d.h = obj.hostId || ''; d.c = ctrlMap(obj); d.p = ids(obj); } // the database rules read s, h, c; account deletion finds games by p
   return d;
 };
 
@@ -67,6 +69,7 @@ exports.onState = onDocumentWritten('games/{code}/game/state', async ev => {
   if (due !== (data.due ?? null)) fix.due = due ?? admin.firestore.FieldValue.delete();
   if (state && state.status && data.s !== state.status) fix.s = state.status;
   if (state && state.gameId && data.h !== (state.hostId || '')) fix.h = state.hostId || '';
+  if (state && state.gameId && JSON.stringify(data.p || []) !== JSON.stringify(ids(state))) fix.p = ids(state);
   if (Object.keys(fix).length) await after.ref.update(fix);
 });
 
@@ -133,4 +136,31 @@ exports.cleanup = onSchedule({ schedule: '15 4 * * *', timeZone: 'America/Toront
     n++;
   }
   logger.info('cleanup done', { removed: n });
+});
+
+// "Delete my account": take the player out of every game, delete their own documents, then the account itself.
+exports.deleteAccount = onCall(async req => {
+  const uid = req.auth && req.auth.uid;
+  if (!uid) throw new HttpsError('unauthenticated', 'Sign in first.');
+  const q = await db.collectionGroup('game').where('p', 'array-contains', uid).get();
+  let games = 0;
+  for (const d of q.docs) {
+    if (d.id !== 'state') continue;
+    const gameRef = d.ref.parent.parent, code = gameRef.id;
+    const gone = await db.runTransaction(async tx => {
+      const s = read(await tx.get(d.ref));
+      if (!s) return [];
+      const r = forgetPlayer(s, uid);
+      if (r === 'delete') return 'delete';
+      if (r) tx.set(d.ref, wrap(r));
+      return Object.keys(s.players || {}).filter(k => k === uid || (s.players[k] && s.players[k].ctrl === uid));
+    });
+    if (gone === 'delete') { await db.recursiveDelete(gameRef); games++; continue; }
+    for (const k of gone) for (const sub of ['orders', 'acts', 'pokes', 'reacts']) await db.doc(`games/${code}/${sub}/${k}`).delete();
+    games++;
+  }
+  await db.doc(`members/${uid}`).delete();
+  await admin.auth().deleteUser(uid).catch(e => { if (e.code !== 'auth/user-not-found') throw e; });
+  logger.info('account deleted', { games });
+  return { ok: true, games };
 });

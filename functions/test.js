@@ -60,3 +60,17 @@ console.log('all checks passed');
   assert(staleReason(undefined, now - 40 * D, now), 'very old unlabelled game removed');
   console.log('cleanup ok');
 }
+
+// account deletion
+{
+  const { forgetPlayer } = require('./night');
+  const base = { gameId: 'D', hostId: 'h', players: { h: { name: 'H' }, x: { name: 'X' }, b1: { name: 'B', bot: true, ctrl: 'x' } } };
+  const lob = forgetPlayer(Object.assign({}, base, { status: 'lobby' }), 'x');
+  assert(lob && !lob.players.x && !lob.players.b1 && lob.players.h, 'lobby: player and their test crew removed');
+  assert(forgetPlayer(Object.assign({}, base, { status: 'lobby' }), 'h') === 'delete', 'lobby: host deleting removes the lobby');
+  const act = forgetPlayer(Object.assign({}, base, { status: 'active' }), 'x');
+  assert(act.players.x.cpu === 'conceded' && act.players.x.name === 'Former player' && !act.players.b1.ctrl, 'active: crew handed to the computer and renamed');
+  assert(forgetPlayer(Object.assign({}, base, { status: 'over' }), 'x').players.x.name === 'Former player', 'over: renamed');
+  assert(forgetPlayer(Object.assign({}, base, { status: 'active' }), 'zz') === null, 'not in game');
+  console.log('deletion ok');
+}

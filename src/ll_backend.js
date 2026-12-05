@@ -20,7 +20,8 @@ window.LL=(()=>{
   async function firebaseRaw(){
     const cfg=window.LL_FIREBASE;if(!cfg)throw new Error('Firebase is not set up yet');
     const [A,Au,F]=await Promise.all([import(FB+'firebase-app.js'),import(FB+'firebase-auth.js'),import(FB+'firebase-firestore.js')]);
-    const app=A.initializeApp(cfg),auth=Au.getAuth(app);
+    const appRef={};
+    const app=A.initializeApp(cfg),auth=Au.getAuth(app);appRef.app=app;
     await auth.authStateReady();
     if(!auth.currentUser)await Au.signInAnonymously(auth);
     uid=auth.currentUser.uid;
@@ -39,11 +40,17 @@ window.LL=(()=>{
           if(c==='auth/popup-blocked')return{ok:false,msg:'Your browser blocked the sign-in window. Allow pop-ups for this site and try again.'};
           if(c==='auth/unauthorized-domain'||c==='auth/operation-not-allowed')return{ok:false,msg:'Google sign-in isn\'t switched on for this site yet.'};
           return{ok:false,msg:'Sign-in didn\'t work. Check your connection and try again.'}}},
+      /* Delete my account: the server removes the player from every game, deletes their data and the account. */
+      async deleteAccount(){const Fn=await import(FB+'firebase-functions.js');
+        await Fn.httpsCallable(Fn.getFunctions(appRef.app,'northamerica-northeast1'),'deleteAccount')();
+        try{await Au.signOut(auth)}catch(x){}
+        try{Object.keys(localStorage).filter(k=>/^(ll-|sc-|llmock)/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(x){}
+        location.href=location.pathname+'?deleted=1'},
       async signOut(){if(!confirm('Sign out? Your games stay with your Google account. Sign in again to get them back.'))return;
         await Au.signOut(auth);try{localStorage.removeItem(LAST);localStorage.removeItem(ACC)}catch(x){}location.href=location.pathname}};
     const fs=F.getFirestore(app);
     const ref=p=>F.doc(fs,'games',code,...p.split('/')),col=p=>F.collection(fs,'games',code,...p.split('/'));
-    const val=s=>s.exists()?JSON.parse(s.data().j):null,wrap=o=>{const d={j:JSON.stringify(o),t:Date.now()};if(o&&o.gameId&&typeof o.status==='string'){d.s=o.status;d.h=o.hostId||'';d.c={};for(const k in o.players||{})if(o.players[k]&&o.players[k].ctrl)d.c[k]=o.players[k].ctrl}return d};  /* s = game status, h = host, c = test crews and who runs them: the database rules check these */
+    const val=s=>s.exists()?JSON.parse(s.data().j):null,wrap=o=>{const d={j:JSON.stringify(o),t:Date.now()};if(o&&o.gameId&&typeof o.status==='string'){d.s=o.status;d.h=o.hostId||'';d.c={};const ps=new Set();for(const k in o.players||{}){ps.add(k);if(o.players[k]&&o.players[k].ctrl){d.c[k]=o.players[k].ctrl;ps.add(o.players[k].ctrl)}}d.p=[...ps]}return d};  /* s = game status, h = host, c = test crews and who runs them: the database rules check these */
     return{
       get:async p=>val(await F.getDoc(ref(p))),
       set:(p,o)=>F.setDoc(ref(p),wrap(o)),
@@ -152,7 +159,7 @@ window.LL=(()=>{
     return new Promise(resolve=>{
       const app=document.getElementById('app');
       const draw=(msg='')=>{app.innerHTML=`<div class="panel llland">
-        <h2>Lemon Lyfe</h2><p class="muted">This game is in testing. Enter the access code you were given.</p>
+        <h2>Lemon Lyfe</h2>${qs.has('deleted')?'<p class="banner" role="status">Your account and data have been deleted.</p>':''}<p class="muted">This game is in testing. Enter the access code you were given.</p>
         <div class="field"><label for="ll-acc">Access code</label><div class="row" style="flex-wrap:nowrap"><input id="ll-acc" class="llcode" autocomplete="off" autocapitalize="none" spellcheck="false"><button class="btn primary" data-ll="acc">Enter</button></div></div>
         ${msg?`<p class="llmsg" role="status">${esc(msg)}</p>`:''}</div>`;const i=document.getElementById('ll-acc');if(i)i.focus()};
       draw();
