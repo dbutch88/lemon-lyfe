@@ -190,18 +190,26 @@ window.LL=(()=>{
   .llmsg{color:var(--bad,#c2372f);font-weight:700;margin:10px 0 0}
   #ll-acc{text-transform:none;letter-spacing:.02em}
   .llland .row .btn[data-ll="acc"]{flex:0 0 auto;padding-inline:22px}
-  .ttwrap{display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 0 12px}
-  .tthero{position:relative;width:100%;max-width:360px}.ttcrew{position:absolute;left:0;right:0;bottom:3%;display:flex;justify-content:center;z-index:1}.ttcrew::after{content:'';position:absolute;left:2%;right:2%;bottom:-3%;height:9%;background:#d9d5cc;border:3px solid #141414;border-radius:8px;z-index:2}.ttboss{position:relative;z-index:1;width:19%;height:auto;margin:0 -1.6%;filter:drop-shadow(0 2px 0 rgba(0,0,0,.15))}.ttboss:nth-child(odd){transform:translateY(6%)}@media (prefers-reduced-motion:no-preference){.ttboss{animation:ttbob 2.6s calc(var(--k)*-.45s) ease-in-out infinite}}.tt-hero{display:block;width:100%;height:auto}
-  .tttitle{font-family:var(--display,inherit);font-weight:900;font-synthesis:none;font-size:clamp(34px,11vw,46px);line-height:1;margin:2px 0 0;color:var(--lemon,#f7d538);-webkit-text-stroke:2px #141414;paint-order:stroke fill;text-shadow:3px 3px 0 #141414;letter-spacing:.02em;text-align:center}
-  .ttsub{margin:0 0 6px;color:var(--ink);opacity:.75;font-weight:700;font-size:15px;text-align:center}
-  .ttmenu{display:flex;flex-direction:column;gap:9px;width:100%;max-width:340px}
-  .ttbtn{font:inherit;font-family:var(--display,inherit);font-weight:900;font-synthesis:none;font-size:17px;letter-spacing:.02em;min-height:50px;border:3px solid #141414;border-radius:14px;background:var(--surface,#fff);color:#141414;box-shadow:3px 3px 0 #141414;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .08s}
+  .ttwrap{display:flex;flex-direction:column;align-items:center;gap:4px;padding:0 0 8px}
+  .tthero{position:relative;width:100%;max-width:max(220px,min(360px,calc((100dvh - 446px) * 1.3)))}.ttcrew{position:absolute;left:0;right:0;bottom:3%;display:flex;justify-content:center;z-index:1}.ttcrew::after{content:'';position:absolute;left:2%;right:2%;bottom:-3%;height:9%;background:#d9d5cc;border:3px solid #141414;border-radius:8px;z-index:2}.ttboss{position:relative;z-index:1;width:19%;height:auto;margin:0 -1.6%;filter:drop-shadow(0 2px 0 rgba(0,0,0,.15))}.ttboss:nth-child(odd){transform:translateY(6%)}@media (prefers-reduced-motion:no-preference){.ttboss{animation:ttbob 2.6s calc(var(--k)*-.45s) ease-in-out infinite}}.tt-hero{display:block;width:100%;height:auto}
+  .tttitle{font-family:var(--display,inherit);font-weight:900;font-synthesis:none;font-size:clamp(30px,9.5vw,42px);line-height:1;margin:0;color:var(--lemon,#f7d538);-webkit-text-stroke:2px #141414;paint-order:stroke fill;text-shadow:3px 3px 0 #141414;letter-spacing:.02em;text-align:center}
+  .ttsub{margin:0 0 4px;color:var(--ink);opacity:.75;font-weight:700;font-size:15px;text-align:center}
+  .ttmenu{display:flex;flex-direction:column;gap:7px;width:100%;max-width:340px}
+  .ttbtn{font:inherit;font-family:var(--display,inherit);font-weight:900;font-synthesis:none;font-size:16px;letter-spacing:.02em;min-height:44px;border:3px solid #141414;border-radius:14px;background:var(--surface,#fff);color:#141414;box-shadow:3px 3px 0 #141414;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .08s}
   .ttbtn span{font-family:var(--body,inherit);font-size:12px;font-weight:700;opacity:.7;letter-spacing:0}
   .ttbtn.go{background:var(--lemon,#f7d538)}.ttbtn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #141414}
   .ttbtn:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
   @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .ttbtn:not(.go){background:#2a312c;color:var(--ink)}}
   .ttback{align-self:flex-start}
   @media (prefers-reduced-motion:no-preference){.tt-pitcher{animation:ttbob 3s ease-in-out infinite}.tt-cash{animation:ttbob 3s .4s ease-in-out infinite}}
+  .tt-sign{transform-origin:170px 190px}
+  @media (prefers-reduced-motion:no-preference){.tt-sign{animation:ttsign 11s ease-in-out infinite}}
+  @keyframes ttsign{0%,34%{transform:none;opacity:1}
+    38%{transform:rotate(32deg);animation-timing-function:ease-out}41%{transform:rotate(18deg)}44%{transform:rotate(28deg)}47%{transform:rotate(22deg)}50%,64%{transform:rotate(25deg)}
+    66%{transform:rotate(29deg)}68%{transform:rotate(25deg)}
+    70%{transform:rotate(27deg);animation-timing-function:cubic-bezier(.5,0,1,1)}
+    80%{transform:translate(6px,84px) rotate(78deg);opacity:1}83%{transform:translate(6px,78px) rotate(84deg)}86%{transform:translate(6px,84px) rotate(90deg);opacity:1}
+    92%{transform:translate(6px,84px) rotate(90deg);opacity:0}95%{transform:none;opacity:0}100%{transform:none;opacity:1}}
   @keyframes ttbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}`;
   document.head.appendChild(css);
 
