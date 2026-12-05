@@ -166,5 +166,7 @@ window.LL=(()=>{
       :/permission/i.test(c)?(store.get(ACC)?'Your access code no longer works. Reload the page to enter the new one.':'The database rules are blocking the game. Check the Firestore rules were published.')
       :/not set up/i.test(c)?'This copy of the game is not connected to a database yet.':'Something went wrong. Reload the page to try again.';
     if(app)app.innerHTML=`<div class="panel"><h2>Can't reach the game</h2><p class="muted">${esc(msg)}</p><p class="small muted">${esc(c)}</p></div>`}
-  return{connect,fail,inviteHTML,code:()=>code};
+  // Leave this game: forget it as the last game and go back to the start screen.
+  const leave=()=>{try{localStorage.removeItem(LAST)}catch(e){}location.href=location.pathname+(MOCK?'?mock=1':'')};
+  return{connect,fail,inviteHTML,leave,code:()=>code};
 })();
