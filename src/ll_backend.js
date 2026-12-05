@@ -118,12 +118,12 @@ window.LL=(()=>{
         app.innerHTML=page==='join'?`${back}<div class="panel llland"><h2>Join a game</h2><p class="muted">Type the code your friend sent you.</p>
             <div class="row" style="flex-wrap:nowrap"><input id="ll-code" class="llcode" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="ABCDE" value="${esc(joinVal)}"><button class="btn primary" data-ll="join">Join</button></div>${msg?`<p class="llmsg" role="status">${esc(msg)}</p>`:''}</div>`
           :page==='account'?`${back}<div class="panel llland"><h2>My account</h2>${acctHTML(true)}</div>`
-          :`<div class="ttwrap"><div class="tthero">${HERO}${window.titleCrew?window.titleCrew():''}</div><h1 class="tttitle">Lemon Lyfe</h1><p class="ttsub">Life gives you lemons. You get the juice.</p>
+          :`<div class="ttwrap"><div class="tthero">${window.titleHero?window.titleHero():HERO}</div><h1 class="tttitle">Lemon Lyfe</h1><p class="ttsub">Life gives you lemons. You get the juice.</p>
             <nav class="ttmenu" aria-label="Main menu">
               ${last?`<button class="ttbtn go" data-ll="cont">▶ Continue</button>`:''}
               <button class="ttbtn ${last?'':'go'}" data-ll="new">New Game</button>
               <button class="ttbtn" data-ll="tt-join">Join Game</button>
-              <button class="ttbtn" data-ll="tut">${tutSeen()?'Tutorial':'Tutorial <span>start here</span>'}</button>
+              <button class="ttbtn" data-ll="tut">Tutorial</button>
               <button class="ttbtn" data-ll="tt-rules">How to Play</button>
               <button class="ttbtn" data-ll="tt-account">My Account</button>
             </nav></div>`;
@@ -191,11 +191,11 @@ window.LL=(()=>{
   #ll-acc{text-transform:none;letter-spacing:.02em}
   .llland .row .btn[data-ll="acc"]{flex:0 0 auto;padding-inline:22px}
   .ttwrap{display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 0 12px}
-  .tthero{position:relative;width:100%;max-width:340px;padding-bottom:20%}.ttcrew{position:absolute;left:0;right:0;bottom:3%;display:flex;justify-content:center;z-index:1}.ttcrew::after{content:'';position:absolute;left:2%;right:2%;bottom:-3%;height:9%;background:#d9d5cc;border:3px solid #141414;border-radius:8px;z-index:2}.ttboss{position:relative;z-index:1;width:19%;height:auto;margin:0 -1.6%;filter:drop-shadow(0 2px 0 rgba(0,0,0,.15))}.ttboss:nth-child(odd){transform:translateY(6%)}@media (prefers-reduced-motion:no-preference){.ttboss{animation:ttbob 2.6s calc(var(--k)*-.45s) ease-in-out infinite}}.tt-hero{display:block;width:100%;height:auto}
-  .tttitle{font-family:var(--display,inherit);font-weight:400;font-size:clamp(34px,11vw,46px);line-height:1;margin:2px 0 0;color:var(--lemon,#f7d538);-webkit-text-stroke:2px #141414;paint-order:stroke fill;text-shadow:3px 3px 0 #141414;letter-spacing:.02em;text-align:center}
-  .ttsub{margin:0 0 6px;color:var(--muted);font-weight:700;font-size:14px;text-align:center}
+  .tthero{position:relative;width:100%;max-width:360px}.ttcrew{position:absolute;left:0;right:0;bottom:3%;display:flex;justify-content:center;z-index:1}.ttcrew::after{content:'';position:absolute;left:2%;right:2%;bottom:-3%;height:9%;background:#d9d5cc;border:3px solid #141414;border-radius:8px;z-index:2}.ttboss{position:relative;z-index:1;width:19%;height:auto;margin:0 -1.6%;filter:drop-shadow(0 2px 0 rgba(0,0,0,.15))}.ttboss:nth-child(odd){transform:translateY(6%)}@media (prefers-reduced-motion:no-preference){.ttboss{animation:ttbob 2.6s calc(var(--k)*-.45s) ease-in-out infinite}}.tt-hero{display:block;width:100%;height:auto}
+  .tttitle{font-family:var(--display,inherit);font-weight:900;font-synthesis:none;font-size:clamp(34px,11vw,46px);line-height:1;margin:2px 0 0;color:var(--lemon,#f7d538);-webkit-text-stroke:2px #141414;paint-order:stroke fill;text-shadow:3px 3px 0 #141414;letter-spacing:.02em;text-align:center}
+  .ttsub{margin:0 0 6px;color:var(--ink);opacity:.75;font-weight:700;font-size:15px;text-align:center}
   .ttmenu{display:flex;flex-direction:column;gap:9px;width:100%;max-width:340px}
-  .ttbtn{font:inherit;font-family:var(--display,inherit);font-size:17px;letter-spacing:.02em;min-height:50px;border:3px solid #141414;border-radius:14px;background:var(--surface,#fff);color:#141414;box-shadow:3px 3px 0 #141414;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .08s}
+  .ttbtn{font:inherit;font-family:var(--display,inherit);font-weight:900;font-synthesis:none;font-size:17px;letter-spacing:.02em;min-height:50px;border:3px solid #141414;border-radius:14px;background:var(--surface,#fff);color:#141414;box-shadow:3px 3px 0 #141414;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .08s}
   .ttbtn span{font-family:var(--body,inherit);font-size:12px;font-weight:700;opacity:.7;letter-spacing:0}
   .ttbtn.go{background:var(--lemon,#f7d538)}.ttbtn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #141414}
   .ttbtn:focus-visible{outline:3px solid var(--accent);outline-offset:3px}

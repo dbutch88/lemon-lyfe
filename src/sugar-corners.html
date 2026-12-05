@@ -2795,8 +2795,27 @@ function squirt(){try{
   o.innerHTML=h;document.body.appendChild(o);setTimeout(()=>o.remove(),3000)}catch(e){}}
 function fmtWait(ms){const t=Math.max(0,Math.floor(ms/1000)),h=Math.floor(t/3600),m=Math.floor(t/60)%60,x=t%60,p=n=>String(n).padStart(2,'0');return h?`${h}:${p(m)}:${p(x)}`:`${m}:${p(x)}`}
 setInterval(()=>{if(document.hidden)return;document.querySelectorAll('.lobtimer[data-since]').forEach(e=>{e.textContent='⏱ '+fmtWait(Date.now()- +e.dataset.since)})},1000);
-/* The six crew bosses lined up in front of the stand on the title screen. */
-function titleCrew(){return `<div class="ttcrew" aria-hidden="true">${CHARS.map((c,k)=>{const uid='tc'+(++svgUid);return `<svg class="ttboss" style="--k:${k}" viewBox="18 -2 164 190">${charLayers(c.id,c.color,uid)}</svg>`}).join('')}</div>`}
+/* Title screen art: the six crew bosses posed around the lemonade stand.
+   Three stand behind the counter, three in front; each figure is the same art as the character cards. */
+function titleHero(){
+  const K='#141414',kid=(id,cx,top,sc,flip)=>{const c=CHAR_BY[id],uid='th'+(++svgUid);return `<g class="thkid" transform="translate(${cx} ${top}) scale(${flip?-sc:sc} ${sc}) translate(-100 0)">${charLayers(id,c.color,uid)}</g>`};
+  return `<svg class="tt-hero" viewBox="0 0 380 292" role="img" aria-label="The six crew bosses posing around a lemonade stand">
+  <defs><pattern id="tt-stripe" width="34" height="10" patternUnits="userSpaceOnUse"><rect width="17" height="10" fill="#f7d538"/><rect x="17" width="17" height="10" fill="#fffaf0"/></pattern></defs>
+  <rect x="88" y="58" width="10" height="110" fill="#b9773e" stroke="${K}" stroke-width="3"/><rect x="282" y="58" width="10" height="110" fill="#b9773e" stroke="${K}" stroke-width="3"/>
+  ${kid('priya',140,94,.4)}${kid('kenji',190,88,.42)}${kid('amira',240,94,.4,true)}
+  <path d="M76 62h228l14 28H62z" fill="url(#tt-stripe)" stroke="${K}" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M62 90q16 13 32 0q16 13 32 0q16 13 32 0q16 13 32 0q16 13 32 0q16 13 32 0q16 13 32 0q16 13 32 0" fill="#f7d538" stroke="${K}" stroke-width="3" stroke-linejoin="round"/>
+  <rect x="70" y="36" width="240" height="26" rx="5" fill="#2c8a4f" stroke="${K}" stroke-width="3"/>
+  <text x="190" y="55" text-anchor="middle" font-family="Bungee, 'Arial Black', sans-serif" font-size="16" fill="#fff">FRESH LEMONADE</text>
+  <g><path d="M84 128h26l-2 32H86z" fill="#e8f6ff" fill-opacity=".9" stroke="${K}" stroke-width="2.5" stroke-linejoin="round"/><path d="M85 138h24l-1 21H87z" fill="#f7d538"/><path d="M110 132q10 2 8 12t-9 9" fill="none" stroke="${K}" stroke-width="2.5"/><circle cx="104" cy="129" r="6" fill="#fff6c2" stroke="${K}" stroke-width="2"/></g>
+  <g transform="translate(258 142)"><rect x="0" y="9" width="40" height="8" rx="2" fill="#7cc576" stroke="${K}" stroke-width="2.2"/><rect x="2" y="2" width="40" height="8" rx="2" fill="#8fd488" stroke="${K}" stroke-width="2.2"/><rect x="-1" y="-5" width="40" height="8" rx="2" fill="#7cc576" stroke="${K}" stroke-width="2.2"/><rect x="15" y="-6" width="8" height="24" fill="#f7d538" stroke="${K}" stroke-width="2"/></g>
+  <rect x="72" y="172" width="236" height="84" rx="4" fill="#d79a5a" stroke="${K}" stroke-width="3"/><path d="M74 198h232M74 226h232" stroke="${K}" stroke-width="2" opacity=".3"/>
+  <rect x="62" y="160" width="256" height="14" rx="4" fill="#b9773e" stroke="${K}" stroke-width="3"/>
+  <g transform="rotate(-3 210 210)"><rect x="166" y="190" width="96" height="40" rx="6" fill="#fff6c2" stroke="${K}" stroke-width="3"/><text x="214" y="209" text-anchor="middle" font-family="Bungee, 'Arial Black', sans-serif" font-size="12.5" fill="${K}">LEMONADE</text><text x="214" y="224" text-anchor="middle" font-family="Bungee, 'Arial Black', sans-serif" font-size="11" fill="#c2372f">25¢</text></g>
+  <g><rect x="300" y="226" width="56" height="40" rx="3" fill="#c98a4b" stroke="${K}" stroke-width="3"/><ellipse cx="314" cy="224" rx="10" ry="8" fill="#f7d538" stroke="${K}" stroke-width="2.5"/><ellipse cx="334" cy="222" rx="10" ry="8" fill="#f7d538" stroke="${K}" stroke-width="2.5"/><ellipse cx="324" cy="214" rx="10" ry="8" fill="#f7d538" stroke="${K}" stroke-width="2.5"/></g>
+  ${kid('mateo',112,182,.5)}${kid('zuri',52,164,.6)}${kid('liam',326,164,.6,true)}
+  <rect x="4" y="274" width="372" height="16" rx="6" fill="#d9d5cc" stroke="${K}" stroke-width="3"/>
+  </svg>`}
 function rulesReset(){rMode='quick';rIdx=0;rAt=0}
 function canLeave(){return !TUT&&!!(window.LL&&LL.leave&&LL.code&&LL.code())}
 function navRow(){if(TUT)return'';const b=[];

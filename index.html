@@ -118,12 +118,12 @@ window.LL=(()=>{
         app.innerHTML=page==='join'?`${back}<div class="panel llland"><h2>Join a game</h2><p class="muted">Type the code your friend sent you.</p>
             <div class="row" style="flex-wrap:nowrap"><input id="ll-code" class="llcode" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="ABCDE" value="${esc(joinVal)}"><button class="btn primary" data-ll="join">Join</button></div>${msg?`<p class="llmsg" role="status">${esc(msg)}</p>`:''}</div>`
           :page==='account'?`${back}<div class="panel llland"><h2>My account</h2>${acctHTML(true)}</div>`
-          :`<div class="ttwrap"><div class="tthero">${HERO}${window.titleCrew?window.titleCrew():''}</div><h1 class="tttitle">Lemon Lyfe</h1><p class="ttsub">Life gives you lemons. You get the juice.</p>
+          :`<div class="ttwrap"><div class="tthero">${window.titleHero?window.titleHero():HERO}</div><h1 class="tttitle">Lemon Lyfe</h1><p class="ttsub">Life gives you lemons. You get the juice.</p>
             <nav class="ttmenu" aria-label="Main menu">
               ${last?`<button class="ttbtn go" data-ll="cont">▶ Continue</button>`:''}
               <button class="ttbtn ${last?'':'go'}" data-ll="new">New Game</button>
               <button class="ttbtn" data-ll="tt-join">Join Game</button>
-              <button class="ttbtn" data-ll="tut">${tutSeen()?'Tutorial':'Tutorial <span>start here</span>'}</button>
+              <button class="ttbtn" data-ll="tut">Tutorial</button>
               <button class="ttbtn" data-ll="tt-rules">How to Play</button>
               <button class="ttbtn" data-ll="tt-account">My Account</button>
             </nav></div>`;
@@ -191,11 +191,11 @@ window.LL=(()=>{
   #ll-acc{text-transform:none;letter-spacing:.02em}
   .llland .row .btn[data-ll="acc"]{flex:0 0 auto;padding-inline:22px}
   .ttwrap{display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 0 12px}
-  .tthero{position:relative;width:100%;max-width:340px;padding-bottom:20%}.ttcrew{position:absolute;left:0;right:0;bottom:3%;display:flex;justify-content:center;z-index:1}.ttcrew::after{content:'';position:absolute;left:2%;right:2%;bottom:-3%;height:9%;background:#d9d5cc;border:3px solid #141414;border-radius:8px;z-index:2}.ttboss{position:relative;z-index:1;width:19%;height:auto;margin:0 -1.6%;filter:drop-shadow(0 2px 0 rgba(0,0,0,.15))}.ttboss:nth-child(odd){transform:translateY(6%)}@media (prefers-reduced-motion:no-preference){.ttboss{animation:ttbob 2.6s calc(var(--k)*-.45s) ease-in-out infinite}}.tt-hero{display:block;width:100%;height:auto}
-  .tttitle{font-family:var(--display,inherit);font-weight:400;font-size:clamp(34px,11vw,46px);line-height:1;margin:2px 0 0;color:var(--lemon,#f7d538);-webkit-text-stroke:2px #141414;paint-order:stroke fill;text-shadow:3px 3px 0 #141414;letter-spacing:.02em;text-align:center}
-  .ttsub{margin:0 0 6px;color:var(--muted);font-weight:700;font-size:14px;text-align:center}
+  .tthero{position:relative;width:100%;max-width:360px}.ttcrew{position:absolute;left:0;right:0;bottom:3%;display:flex;justify-content:center;z-index:1}.ttcrew::after{content:'';position:absolute;left:2%;right:2%;bottom:-3%;height:9%;background:#d9d5cc;border:3px solid #141414;border-radius:8px;z-index:2}.ttboss{position:relative;z-index:1;width:19%;height:auto;margin:0 -1.6%;filter:drop-shadow(0 2px 0 rgba(0,0,0,.15))}.ttboss:nth-child(odd){transform:translateY(6%)}@media (prefers-reduced-motion:no-preference){.ttboss{animation:ttbob 2.6s calc(var(--k)*-.45s) ease-in-out infinite}}.tt-hero{display:block;width:100%;height:auto}
+  .tttitle{font-family:var(--display,inherit);font-weight:900;font-synthesis:none;font-size:clamp(34px,11vw,46px);line-height:1;margin:2px 0 0;color:var(--lemon,#f7d538);-webkit-text-stroke:2px #141414;paint-order:stroke fill;text-shadow:3px 3px 0 #141414;letter-spacing:.02em;text-align:center}
+  .ttsub{margin:0 0 6px;color:var(--ink);opacity:.75;font-weight:700;font-size:15px;text-align:center}
   .ttmenu{display:flex;flex-direction:column;gap:9px;width:100%;max-width:340px}
-  .ttbtn{font:inherit;font-family:var(--display,inherit);font-size:17px;letter-spacing:.02em;min-height:50px;border:3px solid #141414;border-radius:14px;background:var(--surface,#fff);color:#141414;box-shadow:3px 3px 0 #141414;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .08s}
+  .ttbtn{font:inherit;font-family:var(--display,inherit);font-weight:900;font-synthesis:none;font-size:17px;letter-spacing:.02em;min-height:50px;border:3px solid #141414;border-radius:14px;background:var(--surface,#fff);color:#141414;box-shadow:3px 3px 0 #141414;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .08s}
   .ttbtn span{font-family:var(--body,inherit);font-size:12px;font-weight:700;opacity:.7;letter-spacing:0}
   .ttbtn.go{background:var(--lemon,#f7d538)}.ttbtn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #141414}
   .ttbtn:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
@@ -3045,8 +3045,27 @@ function squirt(){try{
   o.innerHTML=h;document.body.appendChild(o);setTimeout(()=>o.remove(),3000)}catch(e){}}
 function fmtWait(ms){const t=Math.max(0,Math.floor(ms/1000)),h=Math.floor(t/3600),m=Math.floor(t/60)%60,x=t%60,p=n=>String(n).padStart(2,'0');return h?`${h}:${p(m)}:${p(x)}`:`${m}:${p(x)}`}
 setInterval(()=>{if(document.hidden)return;document.querySelectorAll('.lobtimer[data-since]').forEach(e=>{e.textContent='⏱ '+fmtWait(Date.now()- +e.dataset.since)})},1000);
-/* The six crew bosses lined up in front of the stand on the title screen. */
-function titleCrew(){return `<div class="ttcrew" aria-hidden="true">${CHARS.map((c,k)=>{const uid='tc'+(++svgUid);return `<svg class="ttboss" style="--k:${k}" viewBox="18 -2 164 190">${charLayers(c.id,c.color,uid)}</svg>`}).join('')}</div>`}
+/* Title screen art: the six crew bosses posed around the lemonade stand.
+   Three stand behind the counter, three in front; each figure is the same art as the character cards. */
+function titleHero(){
+  const K='#141414',kid=(id,cx,top,sc,flip)=>{const c=CHAR_BY[id],uid='th'+(++svgUid);return `<g class="thkid" transform="translate(${cx} ${top}) scale(${flip?-sc:sc} ${sc}) translate(-100 0)">${charLayers(id,c.color,uid)}</g>`};
+  return `<svg class="tt-hero" viewBox="0 0 380 292" role="img" aria-label="The six crew bosses posing around a lemonade stand">
+  <defs><pattern id="tt-stripe" width="34" height="10" patternUnits="userSpaceOnUse"><rect width="17" height="10" fill="#f7d538"/><rect x="17" width="17" height="10" fill="#fffaf0"/></pattern></defs>
+  <rect x="88" y="58" width="10" height="110" fill="#b9773e" stroke="${K}" stroke-width="3"/><rect x="282" y="58" width="10" height="110" fill="#b9773e" stroke="${K}" stroke-width="3"/>
+  ${kid('priya',140,94,.4)}${kid('kenji',190,88,.42)}${kid('amira',240,94,.4,true)}
+  <path d="M76 62h228l14 28H62z" fill="url(#tt-stripe)" stroke="${K}" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M62 90q16 13 32 0q16 13 32 0q16 13 32 0q16 13 32 0q16 13 32 0q16 13 32 0q16 13 32 0q16 13 32 0" fill="#f7d538" stroke="${K}" stroke-width="3" stroke-linejoin="round"/>
+  <rect x="70" y="36" width="240" height="26" rx="5" fill="#2c8a4f" stroke="${K}" stroke-width="3"/>
+  <text x="190" y="55" text-anchor="middle" font-family="Bungee, 'Arial Black', sans-serif" font-size="16" fill="#fff">FRESH LEMONADE</text>
+  <g><path d="M84 128h26l-2 32H86z" fill="#e8f6ff" fill-opacity=".9" stroke="${K}" stroke-width="2.5" stroke-linejoin="round"/><path d="M85 138h24l-1 21H87z" fill="#f7d538"/><path d="M110 132q10 2 8 12t-9 9" fill="none" stroke="${K}" stroke-width="2.5"/><circle cx="104" cy="129" r="6" fill="#fff6c2" stroke="${K}" stroke-width="2"/></g>
+  <g transform="translate(258 142)"><rect x="0" y="9" width="40" height="8" rx="2" fill="#7cc576" stroke="${K}" stroke-width="2.2"/><rect x="2" y="2" width="40" height="8" rx="2" fill="#8fd488" stroke="${K}" stroke-width="2.2"/><rect x="-1" y="-5" width="40" height="8" rx="2" fill="#7cc576" stroke="${K}" stroke-width="2.2"/><rect x="15" y="-6" width="8" height="24" fill="#f7d538" stroke="${K}" stroke-width="2"/></g>
+  <rect x="72" y="172" width="236" height="84" rx="4" fill="#d79a5a" stroke="${K}" stroke-width="3"/><path d="M74 198h232M74 226h232" stroke="${K}" stroke-width="2" opacity=".3"/>
+  <rect x="62" y="160" width="256" height="14" rx="4" fill="#b9773e" stroke="${K}" stroke-width="3"/>
+  <g transform="rotate(-3 210 210)"><rect x="166" y="190" width="96" height="40" rx="6" fill="#fff6c2" stroke="${K}" stroke-width="3"/><text x="214" y="209" text-anchor="middle" font-family="Bungee, 'Arial Black', sans-serif" font-size="12.5" fill="${K}">LEMONADE</text><text x="214" y="224" text-anchor="middle" font-family="Bungee, 'Arial Black', sans-serif" font-size="11" fill="#c2372f">25¢</text></g>
+  <g><rect x="300" y="226" width="56" height="40" rx="3" fill="#c98a4b" stroke="${K}" stroke-width="3"/><ellipse cx="314" cy="224" rx="10" ry="8" fill="#f7d538" stroke="${K}" stroke-width="2.5"/><ellipse cx="334" cy="222" rx="10" ry="8" fill="#f7d538" stroke="${K}" stroke-width="2.5"/><ellipse cx="324" cy="214" rx="10" ry="8" fill="#f7d538" stroke="${K}" stroke-width="2.5"/></g>
+  ${kid('mateo',112,182,.5)}${kid('zuri',52,164,.6)}${kid('liam',326,164,.6,true)}
+  <rect x="4" y="274" width="372" height="16" rx="6" fill="#d9d5cc" stroke="${K}" stroke-width="3"/>
+  </svg>`}
 function rulesReset(){rMode='quick';rIdx=0;rAt=0}
 function canLeave(){return !TUT&&!!(window.LL&&LL.leave&&LL.code&&LL.code())}
 function navRow(){if(TUT)return'';const b=[];
