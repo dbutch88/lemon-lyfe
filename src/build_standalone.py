@@ -43,6 +43,16 @@ head = ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
         '<meta name="theme-color" content="#f7d538">'
         '<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%3Crect%20x=%222%22%20y=%222%22%20width=%2260%22%20height=%2260%22%20rx=%2214%22%20fill=%22%23f7d538%22%20stroke=%22%232e2600%22%20stroke-width=%224%22/%3E%3Cg%20transform=%22translate%2832%2032%29%22%20stroke=%22%232e2600%22%20fill=%22none%22%3E%3Ccircle%20r=%2222%22%20fill=%22%23fff6c2%22%20stroke-width=%224%22/%3E%3Ccircle%20r=%2215%22%20stroke-width=%222.5%22/%3E%3Cpath%20d=%22M0-15V15M-15%200H15M-10.6-10.6L10.6%2010.6M10.6-10.6L-10.6%2010.6%22%20stroke-width=%222.5%22/%3E%3C/g%3E%3C/svg%3E">'
         '<style>[hidden]{display:none!important}body{margin:0}</style></head><body>')
-out = head + f'<script>window.LL_FIREBASE={cfg};</script>' + server_js + f'<script>{shim}</script>' + src + '</body></html>'
+body = f'<script>window.LL_FIREBASE={cfg};</script>' + server_js + f'<script>{shim}</script>' + src + '</body></html>'
+# Version check: phones can keep an old copy of the page for a while. On load, the page asks the
+# site for version.txt (never cached) and, if a newer build is live, reloads itself once to get it.
+import hashlib
+ver = hashlib.sha256(body.encode()).hexdigest()[:12]
+vcheck = ("<script>(function(){var V='%s';if(/[?&]mock/.test(location.search)||location.protocol==='file:')return;"
+  "try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){t=(t||'').trim();"
+  "if(!/^[0-9a-f]{12}$/.test(t)||t===V)return;var k='ll-vr-'+t;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');"
+  "var u=new URL(location.href);u.searchParams.set('v',t);location.replace(u.href)}).catch(function(){})}catch(e){}})();</script>") % ver
+out = head.replace('</head>', vcheck + '</head>') + body
 open(os.path.join(D, '..', 'index.html'), 'w').write(out)  # writes the site's index.html
+open(os.path.join(D, '..', 'version.txt'), 'w').write(ver + '\n')
 print('ok', len(out)//1024, 'KB', 'config' if cfg != 'null' else 'NO CONFIG (test backend only)')
