@@ -118,7 +118,7 @@ window.LL=(()=>{
         app.innerHTML=page==='join'?`${back}<div class="panel llland"><h2>Join a game</h2><p class="muted">Type the code your friend sent you.</p>
             <div class="row" style="flex-wrap:nowrap"><input id="ll-code" class="llcode" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="ABCDE" value="${esc(joinVal)}"><button class="btn primary" data-ll="join">Join</button></div>${msg?`<p class="llmsg" role="status">${esc(msg)}</p>`:''}</div>`
           :page==='account'?`${back}<div class="panel llland"><h2>My account</h2>${acctHTML(true)}</div>`
-          :`<div class="ttwrap"><div class="tthero">${HERO}</div><h1 class="tttitle">Lemon Lyfe</h1><p class="ttsub">Kid crews. Lemonade stands. Turf wars.</p>
+          :`<div class="ttwrap"><div class="tthero">${HERO}${window.titleCrew?window.titleCrew():''}</div><h1 class="tttitle">Lemon Lyfe</h1><p class="ttsub">Life gives you lemons. You get the juice.</p>
             <nav class="ttmenu" aria-label="Main menu">
               ${last?`<button class="ttbtn go" data-ll="cont">▶ Continue</button>`:''}
               <button class="ttbtn ${last?'':'go'}" data-ll="new">New Game</button>
@@ -191,7 +191,7 @@ window.LL=(()=>{
   #ll-acc{text-transform:none;letter-spacing:.02em}
   .llland .row .btn[data-ll="acc"]{flex:0 0 auto;padding-inline:22px}
   .ttwrap{display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 0 12px}
-  .tthero{width:100%;max-width:340px}.tt-hero{display:block;width:100%;height:auto}
+  .tthero{position:relative;width:100%;max-width:340px;padding-bottom:20%}.ttcrew{position:absolute;left:0;right:0;bottom:3%;display:flex;justify-content:center;z-index:1}.ttcrew::after{content:'';position:absolute;left:2%;right:2%;bottom:-3%;height:9%;background:#d9d5cc;border:3px solid #141414;border-radius:8px;z-index:2}.ttboss{position:relative;z-index:1;width:19%;height:auto;margin:0 -1.6%;filter:drop-shadow(0 2px 0 rgba(0,0,0,.15))}.ttboss:nth-child(odd){transform:translateY(6%)}@media (prefers-reduced-motion:no-preference){.ttboss{animation:ttbob 2.6s calc(var(--k)*-.45s) ease-in-out infinite}}.tt-hero{display:block;width:100%;height:auto}
   .tttitle{font-family:var(--display,inherit);font-weight:400;font-size:clamp(34px,11vw,46px);line-height:1;margin:2px 0 0;color:var(--lemon,#f7d538);-webkit-text-stroke:2px #141414;paint-order:stroke fill;text-shadow:3px 3px 0 #141414;letter-spacing:.02em;text-align:center}
   .ttsub{margin:0 0 6px;color:var(--muted);font-weight:700;font-size:14px;text-align:center}
   .ttmenu{display:flex;flex-direction:column;gap:9px;width:100%;max-width:340px}

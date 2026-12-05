@@ -2795,6 +2795,8 @@ function squirt(){try{
   o.innerHTML=h;document.body.appendChild(o);setTimeout(()=>o.remove(),3000)}catch(e){}}
 function fmtWait(ms){const t=Math.max(0,Math.floor(ms/1000)),h=Math.floor(t/3600),m=Math.floor(t/60)%60,x=t%60,p=n=>String(n).padStart(2,'0');return h?`${h}:${p(m)}:${p(x)}`:`${m}:${p(x)}`}
 setInterval(()=>{if(document.hidden)return;document.querySelectorAll('.lobtimer[data-since]').forEach(e=>{e.textContent='⏱ '+fmtWait(Date.now()- +e.dataset.since)})},1000);
+/* The six crew bosses lined up in front of the stand on the title screen. */
+function titleCrew(){return `<div class="ttcrew" aria-hidden="true">${CHARS.map((c,k)=>{const uid='tc'+(++svgUid);return `<svg class="ttboss" style="--k:${k}" viewBox="18 -2 164 190">${charLayers(c.id,c.color,uid)}</svg>`}).join('')}</div>`}
 function rulesReset(){rMode='quick';rIdx=0;rAt=0}
 function canLeave(){return !TUT&&!!(window.LL&&LL.leave&&LL.code&&LL.code())}
 function navRow(){if(TUT)return'';const b=[];
