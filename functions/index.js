@@ -8,7 +8,8 @@ const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { setGlobalOptions, logger } = require('firebase-functions/v2');
 const admin = require('firebase-admin');
-const { nextState, dueAt, applyAct, staleReason, KEEP_MIN, forgetPlayer } = require('./night');
+const { nextState, dueAt, applyAct, staleReason, KEEP_MIN, forgetPlayer, listable, gameRecords, addToTotals, applyNicks } = require('./night');
+const { checkNick, cleanNick, nickKey } = require('./names');
 const eng = require('./engine');
 const crypto = require('crypto');
 
@@ -23,7 +24,7 @@ const wrap = obj => {
   const d = { j: JSON.stringify(obj), t: Date.now() };
   const due = dueAt(obj);
   if (due != null) d.due = due;
-  if (obj && obj.gameId && typeof obj.status === 'string') { d.s = obj.status; d.h = obj.hostId || ''; d.c = ctrlMap(obj); d.p = ids(obj); } // the database rules read s, h, c; account deletion finds games by p
+  if (obj && obj.gameId && typeof obj.status === 'string') { d.s = obj.status; d.h = obj.hostId || ''; d.c = ctrlMap(obj); d.p = ids(obj); d.lst = listable(obj) ? 1 : 0; } // rules read s, h, c, lst; account deletion finds games by p; the game list finds lobbies by lst
   return d;
 };
 
@@ -70,7 +71,66 @@ exports.onState = onDocumentWritten('games/{code}/game/state', async ev => {
   if (state && state.status && data.s !== state.status) fix.s = state.status;
   if (state && state.gameId && data.h !== (state.hostId || '')) fix.h = state.hostId || '';
   if (state && state.gameId && JSON.stringify(data.p || []) !== JSON.stringify(ids(state))) fix.p = ids(state);
+  if (state && state.gameId && (data.lst | 0) !== (listable(state) ? 1 : 0)) fix.lst = listable(state) ? 1 : 0;
+  // nicknames: only the server-approved one may appear on a player's crew
+  if (state && state.gameId && state.status !== 'over') {
+    const humans = Object.keys(state.players || {}).filter(u => state.players[u] && !state.players[u].bot && !state.players[u].ctrl);
+    const profs = await Promise.all(humans.map(u => db.doc(`profiles/${u}`).get()));
+    const nicks = {}; humans.forEach((u, i) => { if (profs[i].exists && profs[i].data().nick) nicks[u] = profs[i].data().nick; });
+    if (applyNicks(state, nicks)) {
+      await db.runTransaction(async tx => {
+        const cur = read(await tx.get(after.ref));
+        if (cur && cur.gameId === state.gameId && applyNicks(cur, nicks)) tx.set(after.ref, wrap(cur));
+      });
+      return;
+    }
+  }
   if (Object.keys(fix).length) await after.ref.update(fix);
+  // lifetime stats when a game ends (each player's record is written once)
+  const before = ev.data.before && ev.data.before.exists ? read(ev.data.before) : null;
+  if (state && state.status === 'over' && (!before || before.status !== 'over')) {
+    const recs = gameRecords(state, Date.now());
+    for (const u in recs) {
+      await db.runTransaction(async tx => {
+        const gref = db.doc(`stats/${u}/games/${state.gameId}`), tref = db.doc(`stats/${u}`);
+        const [g, t] = await Promise.all([tx.get(gref), tx.get(tref)]);
+        if (g.exists) return;
+        tx.set(gref, recs[u]);
+        tx.set(tref, addToTotals(t.exists ? t.data() : null, recs[u]));
+      });
+    }
+  }
+});
+
+// Nicknames: checked for length, characters, bad words, and that nobody else has it.
+exports.setNickname = onCall(async req => {
+  const uid = req.auth && req.auth.uid;
+  if (!uid) throw new HttpsError('unauthenticated', 'Sign in first.');
+  const raw = req.data && req.data.nick;
+  if (raw === null || raw === '') {
+    await db.runTransaction(async tx => {
+      const pref = db.doc(`profiles/${uid}`), p = await tx.get(pref);
+      const old = p.exists && p.data().nick;
+      if (old) tx.delete(db.doc(`nicknames/${nickKey(old)}`));
+      tx.set(pref, { nick: null, t: Date.now() }, { merge: true });
+    });
+    return { ok: true, nick: null };
+  }
+  const err = checkNick(raw);
+  if (err) return { ok: false, msg: err };
+  const nick = cleanNick(raw), key = nickKey(nick);
+  const res = await db.runTransaction(async tx => {
+    const kref = db.doc(`nicknames/${key}`), pref = db.doc(`profiles/${uid}`);
+    const [k, p] = await Promise.all([tx.get(kref), tx.get(pref)]);
+    if (k.exists && k.data().uid !== uid) return { ok: false, msg: 'Someone already has that name. Try another.' };
+    const old = p.exists && p.data().nick;
+    if (old && nickKey(old) !== key) tx.delete(db.doc(`nicknames/${nickKey(old)}`));
+    tx.set(kref, { uid, t: Date.now() });
+    tx.set(pref, { nick, t: Date.now() }, { merge: true });
+    return { ok: true, nick };
+  });
+  if (res.ok) logger.info('nickname set', { uid });
+  return res;
 });
 
 // A player's in-game request: alliances, conceding, surrender, and the tester's tools.
@@ -159,6 +219,10 @@ exports.deleteAccount = onCall(async req => {
     for (const k of gone) for (const sub of ['orders', 'acts', 'pokes', 'reacts']) await db.doc(`games/${code}/${sub}/${k}`).delete();
     games++;
   }
+  const prof = await db.doc(`profiles/${uid}`).get();
+  if (prof.exists && prof.data().nick) await db.doc(`nicknames/${nickKey(prof.data().nick)}`).delete();
+  await db.doc(`profiles/${uid}`).delete();
+  await db.recursiveDelete(db.doc(`stats/${uid}`));
   await db.doc(`members/${uid}`).delete();
   await admin.auth().deleteUser(uid).catch(e => { if (e.code !== 'auth/user-not-found') throw e; });
   logger.info('account deleted', { games });

@@ -7,7 +7,7 @@
    ?mock=1 swaps Firebase for a localStorage backend, for testing on one machine. */
 window.LL=(()=>{
   const FB='https://www.gstatic.com/firebasejs/13.1.0/';
-  const qs=new URLSearchParams(location.search),MOCK=qs.has('mock');
+  const qs=new URLSearchParams(location.search),MOCK=qs.has('mock');let LL_NICK=null;
   const ALPH='ABCDEFGHJKMNPQRSTUVWXYZ23456789',clean=s=>(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);
   let code=clean(qs.get('g')),raw=null,uid=null,acct=null;
   const LAST='ll-last-game';
@@ -50,7 +50,7 @@ window.LL=(()=>{
         await Au.signOut(auth);try{localStorage.removeItem(LAST);localStorage.removeItem(ACC)}catch(x){}location.href=location.pathname}};
     const fs=F.getFirestore(app);
     const ref=p=>F.doc(fs,'games',code,...p.split('/')),col=p=>F.collection(fs,'games',code,...p.split('/'));
-    const val=s=>s.exists()?JSON.parse(s.data().j):null,wrap=o=>{const d={j:JSON.stringify(o),t:Date.now()};if(o&&o.gameId&&typeof o.status==='string'){d.s=o.status;d.h=o.hostId||'';d.c={};const ps=new Set();for(const k in o.players||{}){ps.add(k);if(o.players[k]&&o.players[k].ctrl){d.c[k]=o.players[k].ctrl;ps.add(o.players[k].ctrl)}}d.p=[...ps]}return d};  /* s = game status, h = host, c = test crews and who runs them: the database rules check these */
+    const val=s=>s.exists()?JSON.parse(s.data().j):null,wrap=o=>{const d={j:JSON.stringify(o),t:Date.now()};if(o&&o.gameId&&typeof o.status==='string'){d.s=o.status;d.h=o.hostId||'';d.c={};const ps=new Set();for(const k in o.players||{}){ps.add(k);if(o.players[k]&&o.players[k].ctrl){d.c[k]=o.players[k].ctrl;ps.add(o.players[k].ctrl)}}d.p=[...ps];d.lst=(o.status==='lobby'&&o.pub!==false&&Object.keys(o.players||{}).length<(o.seats||6))?1:0}return d};  /* s = game status, h = host, c = test crews and who runs them: the database rules check these */
     return{
       get:async p=>val(await F.getDoc(ref(p))),
       set:(p,o)=>F.setDoc(ref(p),wrap(o)),
@@ -60,7 +60,13 @@ window.LL=(()=>{
       listenCol:(p,cb,err)=>F.onSnapshot(col(p),q=>cb(q.docs.map(d=>({id:d.id,obj:JSON.parse(d.data().j)}))),err),
       txn:(p,fn)=>F.runTransaction(fs,async t=>{const s=await t.get(ref(p));const r=fn(val(s));if(r.write!==undefined)t.set(ref(p),wrap(r.write));return r.ret}),
       /* access code: Firestore rules only let this device in once members/<uid> holds the right code */
-      member:k=>F.setDoc(F.doc(fs,'members',uid),{k,t:Date.now()})};
+      member:k=>F.setDoc(F.doc(fs,'members',uid),{k,t:Date.now()}),
+      /* Join Game list: open lobbies with a free seat */
+      openGames:async()=>(await F.getDocs(F.query(F.collectionGroup(fs,'game'),F.where('lst','==',1),F.limit(80)))).docs.filter(d=>d.id==='state').map(d=>({code:d.ref.parent.parent.id,obj:JSON.parse(d.data().j)})),
+      /* My Account: lifetime stats (written by the server when games end) and nickname */
+      myStats:async()=>{const t=await F.getDoc(F.doc(fs,'stats',uid));const g=await F.getDocs(F.query(F.collection(fs,'stats',uid,'games'),F.orderBy('endedAt','desc'),F.limit(5)));return{totals:t.exists()?t.data():null,recent:g.docs.map(d=>d.data())}},
+      myNick:async()=>{const p=await F.getDoc(F.doc(fs,'profiles',uid));return p.exists()?p.data().nick||null:null},
+      setNick:async n=>{const Fn=await import(FB+'firebase-functions.js');return(await Fn.httpsCallable(Fn.getFunctions(appRef.app,'northamerica-northeast1'),'setNickname')({nick:n})).data}};
   }
   function mockRaw(){
     let id=store.get('llmock-uid');if(!id||qs.has('fresh')){id='m'+Math.random().toString(36).slice(2,9);if(!qs.has('fresh'))store.set('llmock-uid',id)}
@@ -80,7 +86,11 @@ window.LL=(()=>{
       listen:(p,cb)=>{let last;const f=()=>{const v=store.get(K(p));if(v!==last){last=v;cb(v?JSON.parse(v):null)}};subs.push(f);later(()=>{last=undefined;f()});return()=>{}},
       list:async p=>listOf(p),
       listenCol:(p,cb)=>{let last;const f=()=>{const l=listOf(p),s=JSON.stringify(l);if(s!==last){last=s;cb(l)}};subs.push(f);later(f);return()=>{}},
-      txn:async(p,fn)=>{const r=fn(read(p));if(r.write!==undefined){store.set(K(p),JSON.stringify(r.write));later(fire)}return r.ret}};
+      txn:async(p,fn)=>{const r=fn(read(p));if(r.write!==undefined){store.set(K(p),JSON.stringify(r.write));later(fire)}return r.ret},
+      openGames:async()=>{const r=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i),m=k&&k.match(/^llmock:([A-Z0-9]+):game\/state$/);if(!m)continue;try{const o=JSON.parse(localStorage.getItem(k));if(o&&o.status==='lobby'&&o.pub!==false&&Object.keys(o.players||{}).length<(o.seats||6))r.push({code:m[1],obj:o})}catch(e){}}return r},
+      myStats:async()=>qs.has('stats')?{totals:{played:12,wins:5,top2:8,conceded:1,alliances:6,loans:3,streak:2,bestStreak:3,bestRank:1,chars:{zuri:7,liam:3,kenji:2}},recent:[{won:true,rank:1,of:4,char:'zuri',mode:'points',len:'std',endedAt:Date.now()-864e5},{won:false,rank:3,of:4,char:'liam',mode:'points',len:'long',endedAt:Date.now()-3*864e5},{won:false,rank:2,of:3,char:'zuri',mode:'lcs',endedAt:Date.now()-6*864e5}]}:{totals:null,recent:[]},
+      myNick:async()=>store.get('llmock-nick')||null,
+      setNick:async n=>{if(n&&/f.?u.?c.?k|sh.?i.?t/i.test(n))return{ok:false,msg:"That name isn't allowed. Try another."};if(n&&n.trim().length<3)return{ok:false,msg:'Use at least 3 characters.'};store.set('llmock-nick',n||'');return{ok:true,nick:n||null}}};
   }
 
   /* ---------- the API the game expects ---------- */
@@ -107,7 +117,6 @@ window.LL=(()=>{
   function go(c){code=c;store.set(LAST,c);const u=new URL(location.href);u.searchParams.set('g',c);history.replaceState(null,'',u)}
   const tutSeen=()=>store.get('sc-tut-done')==='1';
   /* ---------- title screen ---------- */
-  const HERO=`<svg class="tt-hero" viewBox="0 0 360 250" role="img" aria-label="A lemonade stand with a pitcher of lemonade, cups, lemons and stacks of cash"><defs><pattern id="tt-stripe" width="36" height="10" patternUnits="userSpaceOnUse"><rect width="18" height="10" fill="#f7d538"/><rect x="18" width="18" height="10" fill="#fffaf0"/></pattern></defs><ellipse cx="180" cy="236" rx="160" ry="11" fill="#141414" opacity=".12"/><rect x="74" y="40" width="10" height="150" fill="#b9773e" stroke="#141414" stroke-width="3"/><rect x="276" y="40" width="10" height="150" fill="#b9773e" stroke="#141414" stroke-width="3"/><path d="M58 44h244l14 30H44z" fill="url(#tt-stripe)" stroke="#141414" stroke-width="3" stroke-linejoin="round"/><path d="M44 74q15 14 30 0q15 14 30 0q15 14 30 0q15 14 30 0q15 14 30 0q15 14 30 0q15 14 30 0q15 14 30 0q15 14 32 0" fill="#f7d538" stroke="#141414" stroke-width="3" stroke-linejoin="round"/><rect x="50" y="22" width="260" height="24" rx="5" fill="#2c8a4f" stroke="#141414" stroke-width="3"/><text x="180" y="40" text-anchor="middle" font-family="Bungee, 'Arial Black', sans-serif" font-size="17" fill="#fff" stroke="#141414" stroke-width="1" paint-order="stroke">FRESH LEMONADE</text><rect x="56" y="148" width="248" height="86" rx="4" fill="#d79a5a" stroke="#141414" stroke-width="3"/><g stroke="#141414" stroke-width="2" opacity=".35"><path d="M58 176h244M58 205h244"/></g><rect x="46" y="138" width="268" height="14" rx="4" fill="#b9773e" stroke="#141414" stroke-width="3"/><g transform="rotate(-3 180 190)"><rect x="118" y="164" width="124" height="44" rx="6" fill="#fff6c2" stroke="#141414" stroke-width="3"/><text x="180" y="185" text-anchor="middle" font-family="Bungee, 'Arial Black', sans-serif" font-size="15" fill="#141414">LEMONADE</text><text x="180" y="202" text-anchor="middle" font-family="Bungee, 'Arial Black', sans-serif" font-size="12" fill="#c2372f">25¢</text></g><g class="tt-pitcher"><path d="M96 84h46l-4 54H100z" fill="#e8f6ff" fill-opacity=".85" stroke="#141414" stroke-width="3" stroke-linejoin="round"/><path d="M98 100h42l-3 37h-36z" fill="#f7d538"/><path d="M142 92q16 2 14 18t-16 16" fill="none" stroke="#141414" stroke-width="3"/><circle cx="111" cy="112" r="4" fill="#fffbe0" opacity=".9"/><circle cx="124" cy="124" r="3" fill="#fffbe0" opacity=".9"/><circle cx="132" cy="92" r="9" fill="#fff6c2" stroke="#141414" stroke-width="2.5"/><path d="M132 83v18M123 92h18M126 86l12 12M138 86l-12 12" stroke="#e0b417" stroke-width="1.5"/></g><g><path d="M166 112h20l-3 26h-14z" fill="#fff" stroke="#141414" stroke-width="3" stroke-linejoin="round"/><path d="M168 120h16l-2 17h-12z" fill="#f7d538"/><path d="M194 116h20l-3 22h-14z" fill="#fff" stroke="#141414" stroke-width="3" stroke-linejoin="round"/><path d="M196 123h16l-2 14h-12z" fill="#f7d538"/><path d="M206 116l6-14" stroke="#c2372f" stroke-width="3" stroke-linecap="round"/></g><g class="tt-cash"><g transform="translate(226 118)"><rect x="0" y="12" width="52" height="10" rx="2" fill="#7cc576" stroke="#141414" stroke-width="2.5"/><rect x="2" y="4" width="52" height="10" rx="2" fill="#8fd488" stroke="#141414" stroke-width="2.5"/><rect x="-2" y="-4" width="52" height="10" rx="2" fill="#7cc576" stroke="#141414" stroke-width="2.5"/><rect x="18" y="-5" width="10" height="28" fill="#f7d538" stroke="#141414" stroke-width="2"/><text x="40" y="5" font-family="Bungee, 'Arial Black', sans-serif" font-size="8" fill="#1f5c2e">$</text></g><g transform="translate(240 92) rotate(-8)"><rect x="0" y="8" width="44" height="9" rx="2" fill="#8fd488" stroke="#141414" stroke-width="2.5"/><rect x="2" y="0" width="44" height="9" rx="2" fill="#7cc576" stroke="#141414" stroke-width="2.5"/><rect x="16" y="-1" width="9" height="19" fill="#f7d538" stroke="#141414" stroke-width="2"/></g></g><g class="tt-coins"><ellipse cx="292" cy="136" rx="9" ry="4" fill="#f2c230" stroke="#141414" stroke-width="2"/><ellipse cx="292" cy="131" rx="9" ry="4" fill="#ffd84d" stroke="#141414" stroke-width="2"/><ellipse cx="292" cy="126" rx="9" ry="4" fill="#f2c230" stroke="#141414" stroke-width="2"/></g><g><rect x="300" y="196" width="50" height="36" rx="3" fill="#c98a4b" stroke="#141414" stroke-width="3"/><path d="M302 210h46" stroke="#141414" stroke-width="2" opacity=".4"/><ellipse cx="312" cy="194" rx="10" ry="8" fill="#f7d538" stroke="#141414" stroke-width="2.5"/><ellipse cx="330" cy="192" rx="10" ry="8" fill="#f7d538" stroke="#141414" stroke-width="2.5"/><ellipse cx="321" cy="184" rx="10" ry="8" fill="#f7d538" stroke="#141414" stroke-width="2.5"/><ellipse cx="340" cy="196" rx="8" ry="7" fill="#f7d538" stroke="#141414" stroke-width="2.5"/></g><g><ellipse cx="28" cy="224" rx="12" ry="9" fill="#f7d538" stroke="#141414" stroke-width="2.5" transform="rotate(-20 28 224)"/><path d="M30 214q4-8 12-8q-2 8-12 8z" fill="#5aa13a" stroke="#141414" stroke-width="2"/></g></svg>`;
   function landing(){
     return new Promise(resolve=>{
       const app=document.getElementById('app'),last=clean(store.get(LAST));let page='menu',msg='',joinVal='';
@@ -115,10 +124,9 @@ window.LL=(()=>{
       const back=`<button class="btn ttback" data-ll="tt-menu">‹ Main menu</button>`;
       const draw=()=>{window.LL_TITLE=page;app.classList.add('ttapp');
         if(page==='rules'){app.innerHTML=back+(window.rulesView?window.rulesView():'');return}
-        app.innerHTML=page==='join'?`${back}<div class="panel llland"><h2>Join a game</h2><p class="muted">Type the code your friend sent you.</p>
-            <div class="row" style="flex-wrap:nowrap"><input id="ll-code" class="llcode" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="ABCDE" value="${esc(joinVal)}"><button class="btn primary" data-ll="join">Join</button></div>${msg?`<p class="llmsg" role="status">${esc(msg)}</p>`:''}</div>`
-          :page==='account'?`${back}<div class="panel llland"><h2>My account</h2>${acctHTML(true)}</div>`
-          :`<div class="ttwrap"><div class="tthero">${window.titleHero?window.titleHero():HERO}</div><h1 class="tttitle">Lemon Lyfe</h1><p class="ttsub">Life gives you lemons. You get the juice.</p>
+        app.innerHTML=page==='join'?`${back}${joinPage()}`
+          :page==='account'?`${back}${accountPage()}`
+          :`<div class="ttwrap"><div class="tthero">${window.titleHero?window.titleHero():''}</div><h1 class="tttitle">Lemon Lyfe</h1><p class="ttsub">Life gives you lemons. You get the juice.</p>
             <nav class="ttmenu" aria-label="Main menu">
               ${last?`<button class="ttbtn go" data-ll="cont">▶ Continue</button>`:''}
               <button class="ttbtn ${last?'':'go'}" data-ll="new">New Game</button>
@@ -127,13 +135,57 @@ window.LL=(()=>{
               <button class="ttbtn" data-ll="tt-rules">How to Play</button>
               <button class="ttbtn" data-ll="tt-account">My Account</button>
             </nav></div>`;
-        if(page==='join'){const i=document.getElementById('ll-code');if(i)i.focus()}};
+        };
       window.LL_TITLE_DRAW=draw;
+      /* ----- Join Game: open lobbies, with filters ----- */
+      let games=null,gErr='',showF=false;const filt={crews:'any',type:'any',len:'any',turn:'any',rules:'any'};
+      const loadGames=async()=>{games=null;gErr='';draw();try{games=(await raw.openGames()).sort((a,b)=>(b.obj.createdAt||0)-(a.obj.createdAt||0))}catch(e){games=[];gErr="Couldn't load the game list. Check your connection and tap Refresh."}draw()};
+      const G=(typeof LEN_NAME!=='undefined')?{len:LEN_NAME,turn:m=>fmtTurn(m),av:(c,s)=>avatar(c,CHAR_BY[c]&&CHAR_BY[c].color,s),boss:c=>CHAR_BY[c]}:{len:{},turn:m=>m+' min',av:()=>'',boss:()=>null};
+      const info=o=>{const n=Object.keys(o.players||{}).length,seats=o.seats||6,mins=Math.round((o.turnMs||300000)/60000),h=(o.players||{})[o.hostId]||{};
+        return{n,seats,mins,type:o.lenSet?'points':'lcs',len:o.lenSet||null,basic:!!o.basic,news:o.news!==false,host:h,mine:!!(o.players||{})[uid],age:Date.now()-(o.createdAt||Date.now())}};
+      const pass=i=>(filt.crews==='any'||i.seats===+filt.crews)&&(filt.type==='any'||i.type===filt.type)&&(filt.len==='any'||i.len===filt.len)
+        &&(filt.turn==='any'||(filt.turn==='fast'?i.mins<=5:filt.turn==='mid'?i.mins>5&&i.mins<=30:i.mins>30))&&(filt.rules==='any'||(filt.rules==='basic')===i.basic);
+      const ago=ms=>ms<6e4?'just now':ms<36e5?Math.round(ms/6e4)+' min ago':ms<864e5?Math.round(ms/36e5)+' hr ago':Math.round(ms/864e5)+' days ago';
+      const fRow=(k,label,opts)=>`<div class="jfrow"><span class="small">${label}</span><div class="seg jfseg">${opts.map(([v,t])=>`<button data-ll="jf" data-k="${k}" data-v="${v}" aria-pressed="${filt[k]===v}">${t}</button>`).join('')}</div></div>`;
+      const joinPage=()=>{const nF=Object.values(filt).filter(v=>v!=='any').length,list=(games||[]).map(g=>({g,i:info(g.obj)})),shown=list.filter(x=>pass(x.i));
+        return `<div class="panel llland"><div class="jhead"><h2>Join a game</h2><button class="btn lobbtn" data-ll="jrefresh">↻ Refresh</button></div>
+          <button class="btn jfbtn ${nF?'on':''}" data-ll="jfilters" aria-expanded="${showF}">Filters${nF?` · ${nF} on`:''} ${showF?'▴':'▾'}</button>
+          ${showF?`<div class="jfbox">${fRow('crews','Crews',[['any','Any'],['2','2'],['3','3'],['4','4'],['5','5'],['6','6']])}${fRow('type','Type',[['any','Any'],['points','Points'],['lcs','Last Crew']])}${fRow('len','Length',[['any','Any'],['std',G.len.std||'Standard'],['long',G.len.long||'Long'],['xl',G.len.xl||'XL']])}${fRow('turn','Turn time',[['any','Any'],['fast','≤ 5 min'],['mid','6–30 min'],['slow','30+ min']])}${fRow('rules','Rules',[['any','Any'],['basic','Basic'],['full','Full']])}${nF?`<button class="linkbtn small" data-ll="jclear">Clear filters</button>`:''}</div>`:''}
+          ${games===null?'<p class="muted jempty">Looking for open games…</p>':gErr?`<p class="llmsg">${esc(gErr)}</p>`
+            :!shown.length?`<div class="jempty"><p><b>${list.length?'No games match your filters.':'No open games right now.'}</b></p><p class="small muted">${list.length?'Try fewer filters, or start your own.':'Start one and others can join it.'}</p><button class="ttbtn go jnew" data-ll="new">New Game</button></div>`
+            :`<ul class="jlist">${shown.map(({g,i})=>{const b=G.boss(i.host.char);return `<li class="jgame"><div class="jtop">${G.av(i.host.char,40)}<div class="jwho"><b>${esc(i.host.name||'A crew')}</b><span class="small muted">${i.host.nick?esc(i.host.nick)+' · ':''}opened ${ago(i.age)}</span></div>
+              <button class="btn primary lobbtn" data-ll="jgo" data-c="${esc(g.code)}">${i.mine?'Open':'Join'}</button></div>
+              <div class="jtags"><span class="jtag seats">${i.n} of ${i.seats} crews</span><span class="jtag">${i.type==='points'?(G.len[i.len]||'Points'):'Last Crew Standing'}</span><span class="jtag">${esc(G.turn(i.mins))} turns</span><span class="jtag">${i.basic?'Basic':'Full'} rules</span>${i.news?'<span class="jtag">Market Days</span>':''}</div></li>`}).join('')}</ul>`}
+          <details class="jcode" ${msg||joinVal?'open':''}><summary class="small">Have an invite code?</summary><div class="row" style="flex-wrap:nowrap"><input id="ll-code" class="llcode" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="ABCDE" value="${esc(joinVal)}"><button class="btn primary" data-ll="join">Join</button></div>${msg?`<p class="llmsg" role="status">${esc(msg)}</p>`:''}</details></div>`};
+      /* ----- My Account: nickname, lifetime stats, sign-in ----- */
+      let stats=null,nick=undefined,nickMsg='',nickBusy=false;
+      const loadAccount=async()=>{stats=null;draw();try{const [s1,n1]=await Promise.all([raw.myStats(),raw.myNick()]);stats=s1;nick=n1}catch(e){stats={totals:null,recent:[],err:1}}draw()};
+      const ord=n=>n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%100]||'th');
+      const accountPage=()=>{const t=stats&&stats.totals,fav=t&&Object.entries(t.chars||{}).sort((a,b)=>b[1]-a[1])[0];
+        const tile=(v,l)=>`<div class="sttile"><b>${v}</b><span>${l}</span></div>`;
+        return `<div class="panel llland"><h2>My account</h2>
+          <div class="nickbox"><label class="small" for="ll-nick"><b>Nickname</b> <span class="muted">· shown next to your crew</span></label>
+            <div class="row" style="flex-wrap:nowrap"><input id="ll-nick" maxlength="16" autocomplete="off" placeholder="${nick===undefined?'Loading…':'Pick a nickname'}" value="${esc(nick||'')}"><button class="btn primary" data-ll="nicksave" ${nickBusy?'disabled':''}>${nickBusy?'Saving…':'Save'}</button></div>
+            ${nickMsg?`<p class="small ${/saved|removed/i.test(nickMsg)?'ok':'bad'}" role="status">${esc(nickMsg)}</p>`:'<p class="small muted">3–16 letters or numbers. Names are checked for bad words, and each one can only be used by one player.</p>'}</div>
+          <h3 class="sthead">Lifetime stats</h3>
+          ${stats===null?'<p class="muted">Loading your stats…</p>':!t?`<p class="small muted">${stats.err?"Couldn't load your stats right now.":'Finish a game and your stats will show up here.'}</p>`
+          :`<div class="sttiles">${tile(t.played,'Games')}${tile(t.wins,'Wins')}${tile(Math.round(100*t.wins/Math.max(1,t.played))+'%','Win rate')}${tile(t.top2,'Top-2 finishes')}${tile(t.bestStreak,'Best win streak')}${tile(t.alliances,'Alliances')}</div>
+            ${fav?`<div class="stfav">${G.av(fav[0],40)}<div><span class="small muted">Favourite boss</span><b>${esc((G.boss(fav[0])||{}).name||fav[0])}</b><span class="small muted">${fav[1]} game${fav[1]>1?'s':''}</span></div></div>`:''}
+            ${stats.recent&&stats.recent.length?`<h3 class="sthead">Recent games</h3><ul class="strecent">${stats.recent.map(r=>`<li>${G.av(r.char,28)}<span class="${r.won?'ok':''}"><b>${r.won?'Won':ord(r.rank)+' of '+r.of}</b>${r.conceded?' · conceded':''}</span><span class="small muted">${r.mode==='lcs'?'Last Crew':G.len[r.len]||'Points'} · ${new Date(r.endedAt).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span></li>`).join('')}</ul>`:''}`}
+          <h3 class="sthead">Sign-in</h3>${acctHTML(true)}</div>`};
       draw();
       const onClick=async e=>{const b=e.target.closest('[data-ll]');if(!b||!app.contains(b))return;const a=b.dataset.ll;if(/^acct-/.test(a))return;
         if(a==='tt-menu'){page='menu';msg='';return draw()}
-        if(a==='tt-join'){page='join';msg='';return draw()}
-        if(a==='tt-account'){page='account';return draw()}
+        if(a==='tt-join'){page='join';msg='';showF=false;return loadGames()}
+        if(a==='tt-account'){page='account';nickMsg='';return loadAccount()}
+        if(a==='jrefresh')return loadGames();
+        if(a==='jfilters'){showF=!showF;return draw()}
+        if(a==='jf'){filt[b.dataset.k]=b.dataset.v;return draw()}
+        if(a==='jclear'){Object.keys(filt).forEach(k=>filt[k]='any');return draw()}
+        if(a==='jgo'){go(clean(b.dataset.c));done();return}
+        if(a==='nicksave'){const v=document.getElementById('ll-nick').value.trim();nickBusy=true;nickMsg='';draw();
+          try{const r=await raw.setNick(v||null);if(r&&r.ok){nick=r.nick;LL_NICK=r.nick;nickMsg=r.nick?'Saved. Your nickname shows in new and current lobbies.':'Nickname removed.'}else nickMsg=(r&&r.msg)||"Couldn't save that name."}
+          catch(e){nickMsg="Couldn't save. Check your connection and try again."}nickBusy=false;return draw()}
         if(a==='tt-rules'){if(window.rulesReset)window.rulesReset();page='rules';return draw()}
         if(a==='tut'){try{Object.keys(localStorage).filter(k=>k.includes('tutorial-1')).forEach(k=>localStorage.removeItem(k));sessionStorage.setItem('ll-tut','1')}catch(x){}location.reload();return}
         if(a==='new'){go(newCode());done()}
@@ -143,7 +195,7 @@ window.LL=(()=>{
           if(!ok){code='';msg='No game with that code. Check it and try again.';return draw()}
           go(c);done()}};
       app.addEventListener('click',onClick);
-      app.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='ll-code'){const b=app.querySelector('[data-ll="join"]');if(b)b.click()}});
+      app.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const b=app.querySelector(e.target.id==='ll-code'?'[data-ll="join"]':e.target.id==='ll-nick'?'[data-ll="nicksave"]':'x');if(b)b.click()});
     });
   }
 
@@ -201,6 +253,21 @@ window.LL=(()=>{
   .ttbtn:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
   @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .ttbtn:not(.go){background:#2a312c;color:var(--ink)}}
   .ttback{align-self:flex-start}
+  .jhead{display:flex;align-items:center;justify-content:space-between;gap:8px}.jfbtn{align-self:flex-start}.jfbtn.on{border-color:var(--lemon-ink);background:color-mix(in srgb,var(--lemon) 30%,var(--surface))}
+  .jfbox{display:flex;flex-direction:column;gap:8px;padding:10px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg)}
+  .jfrow{display:flex;flex-direction:column;gap:3px}.jfrow>.small{font-weight:700;color:var(--muted)}.seg.jfseg{display:flex;flex-wrap:wrap}.seg.jfseg button{flex:1 1 auto;min-height:32px;padding:2px 8px;font-size:12.5px;white-space:nowrap}
+  .jlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+  .jgame{border:2px solid #141414;border-radius:14px;padding:10px 12px;background:var(--surface);box-shadow:3px 3px 0 #141414;display:flex;flex-direction:column;gap:8px}
+  .jtop{display:flex;align-items:center;gap:10px}.jwho{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}.jwho b{overflow-wrap:anywhere}
+  .jtags{display:flex;flex-wrap:wrap;gap:5px}.jtag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--bg);border:1px solid var(--line)}.jtag.seats{background:var(--lemon);border-color:var(--lemon-ink);color:var(--lemon-ink)}
+  .jempty{text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 0}.jnew{width:100%;max-width:260px;margin-top:6px}
+  .jcode summary{cursor:pointer;color:var(--accent);font-weight:700;margin-top:4px}.jcode .row{margin-top:8px}
+  .nickbox{display:flex;flex-direction:column;gap:6px}.nickbox p{margin:0}.nickbox .ok{color:var(--good)}.nickbox .bad{color:var(--bad)}
+  .sthead{margin:10px 0 2px;font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  .sttiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.sttile{border:2px solid #141414;border-radius:12px;padding:8px 6px;text-align:center;background:var(--surface);display:flex;flex-direction:column;gap:2px}
+  .sttile b{font-family:var(--display,inherit);font-size:22px;line-height:1}.sttile span{font-size:11.5px;color:var(--muted);font-weight:700}
+  .stfav{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1.5px solid var(--line);border-radius:12px}.stfav>div{display:flex;flex-direction:column;line-height:1.25}
+  .strecent{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}.strecent li{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}.strecent li>span:nth-child(2){flex:1}.strecent .ok{color:var(--good)}
   @media (prefers-reduced-motion:no-preference){.tt-pitcher{animation:ttbob 3s ease-in-out infinite}.tt-cash{animation:ttbob 3s .4s ease-in-out infinite}}
   .tt-sign{transform-origin:170px 190px}
   @media (prefers-reduced-motion:no-preference){.tt-sign{animation:ttsign 11s ease-in-out infinite}}
@@ -243,6 +310,7 @@ window.LL=(()=>{
   async function connect(){
     raw=MOCK?mockRaw():await firebaseRaw();
     if(!MOCK)await admit();
+    try{LL_NICK=await raw.myNick()}catch(e){}
     if(!code)await landing();else store.set(LAST,code);
     return{db:makeDb(raw),uid};
   }
@@ -254,5 +322,5 @@ window.LL=(()=>{
     if(app)app.innerHTML=`<div class="panel"><h2>Can't reach the game</h2><p class="muted">${esc(msg)}</p><p class="small muted">${esc(c)}</p></div>`}
   // Leave this game: forget it as the last game and go back to the start screen.
   const leave=()=>{try{localStorage.removeItem(LAST)}catch(e){}location.href=location.pathname+(MOCK?'?mock=1':'')};
-  return{connect,fail,inviteHTML,leave,code:()=>code,account:()=>acct,acctHTML};
+  return{connect,fail,inviteHTML,leave,code:()=>code,account:()=>acct,acctHTML,nick:()=>LL_NICK};
 })();

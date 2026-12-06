@@ -74,3 +74,31 @@ console.log('all checks passed');
   assert(forgetPlayer(Object.assign({}, base, { status: 'active' }), 'zz') === null, 'not in game');
   console.log('deletion ok');
 }
+// game list, stats, nicknames
+{
+  const { listable, gameRecords, addToTotals, applyNicks, applyAct } = require('./night');
+  const { checkNick } = require('./names');
+  const lob = { gameId: 'L', status: 'lobby', seats: 4, players: { h: {}, b: { bot: true } } };
+  assert(listable(lob), 'open lobby listed');
+  assert(!listable(Object.assign({}, lob, { pub: false })), 'invite-only not listed');
+  assert(!listable(Object.assign({}, lob, { seats: 2 })), 'full lobby not listed');
+  assert(!listable(Object.assign({}, lob, { status: 'active' })), 'started game not listed');
+  // play a game to the end and record it
+  const g = { gameId: 'S1', status: 'lobby', hostId: 'h', mode: 'game', basic: false, lenSet: 'std', turnMs: 3600e3, createdAt: 1, seats: 4,
+    players: { h: { name: 'H', seat: 1, char: 'zuri' }, a: { name: 'A', seat: 2, bot: true }, b: { name: 'B', seat: 3, bot: true }, c: { name: 'C', seat: 4, char: 'liam' } } };
+  let s = applyAct(g, 'h', 'start', {}, false);
+  for (let i = 0; i < 200 && s.status !== 'over'; i++) s = nextState(s, [], s.nextResolveAt + 1, true).next;
+  assert(s.status === 'over', 'game ended');
+  const recs = gameRecords(s, 5);
+  assert(recs.h && recs.c && !recs.a, 'records for humans only');
+  assert(recs.h.rank >= 1 && recs.h.of === 4, 'rank recorded');
+  assert(Object.values(recs).filter(r => r.rank === 1).length <= 1, 'one first place');
+  let t = addToTotals(null, Object.assign({}, recs.h, { won: true, rank: 1 }));
+  t = addToTotals(t, Object.assign({}, recs.h, { won: false, rank: 3 }));
+  assert(t.played === 2 && t.wins === 1 && t.bestStreak === 1 && t.streak === 0 && t.chars.zuri === 2, 'totals add up');
+  const st2 = { players: { h: { nick: 'Typed' }, c: {}, b: { bot: true } } };
+  assert(applyNicks(st2, { c: 'Kenji Fan' }) && !st2.players.h.nick && st2.players.c.nick === 'Kenji Fan', 'only approved nicknames shown');
+  assert(!applyNicks(st2, { c: 'Kenji Fan' }), 'no change when already right');
+  assert(checkNick('Lemon_Lord') === '' && checkNick('ab') && checkNick('f4ck_you') && checkNick('Admin') && checkNick('12345') && checkNick('Lemon<b>'), 'nickname rules');
+  console.log('list/stats/nicks ok');
+}

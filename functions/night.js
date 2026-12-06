@@ -98,3 +98,53 @@ function forgetPlayer(state, uid) {
   return st;
 }
 module.exports.forgetPlayer = forgetPlayer;
+
+/* Public game list: a lobby is listed while it is open to anyone and has a free seat. */
+function listable(st) {
+  return !!(st && st.status === 'lobby' && st.pub !== false && Object.keys(st.players || {}).length < (st.seats || 6));
+}
+
+/* Lifetime stats: one record per human player when a game ends. */
+function gameRecords(st, now) {
+  const P = st.players || {}, all = Object.keys(P);
+  const pts = st.target ? eng.ptsOf(st) : null;
+  const score = u => pts ? (pts[u] ? pts[u].total : 0) : eng.cornersOf(st, u).length;
+  const order = all.slice().sort((a, b) => (b === st.winner) - (a === st.winner) || score(b) - score(a));
+  const out = {};
+  for (const u of all) {
+    const p = P[u];
+    if (!p || p.bot || p.ctrl || p.name === GONE) continue;
+    out[u] = {
+      gameId: st.gameId, endedAt: now, won: st.winner === u, rank: order.indexOf(u) + 1, of: all.length,
+      char: p.char || null, conceded: p.cpu === 'conceded', mode: st.target ? 'points' : 'lcs', len: st.lenSet || null,
+      days: Math.max(0, (st.day | 0) - 1), score: score(u), ally: p.allyCount | 0, loan: !!(p.loan || p.loanUsed),
+    };
+  }
+  return out;
+}
+function addToTotals(t, r) {
+  t = Object.assign({ played: 0, wins: 0, top2: 0, conceded: 0, alliances: 0, loans: 0, streak: 0, bestStreak: 0, bestRank: 0, chars: {} }, t || {});
+  t.played++; if (r.won) t.wins++; if (r.rank <= 2) t.top2++; if (r.conceded) t.conceded++;
+  t.alliances += r.ally; if (r.loan) t.loans++;
+  t.streak = r.won ? t.streak + 1 : 0; t.bestStreak = Math.max(t.bestStreak, t.streak);
+  t.bestRank = t.bestRank ? Math.min(t.bestRank, r.rank) : r.rank;
+  if (r.char) t.chars[r.char] = (t.chars[r.char] | 0) + 1;
+  t.lastAt = r.endedAt;
+  return t;
+}
+
+/* Put each player's approved nickname on their crew (and remove any the player typed in themselves). */
+function applyNicks(st, nicks) {
+  let changed = false;
+  const P = st.players || {};
+  for (const u in P) {
+    const p = P[u]; if (!p || p.bot || p.ctrl) continue;
+    const want = nicks[u] || null, have = p.nick || null;
+    if (want !== have) { changed = true; if (want) p.nick = want; else delete p.nick; }
+  }
+  return changed;
+}
+module.exports.listable = listable;
+module.exports.gameRecords = gameRecords;
+module.exports.addToTotals = addToTotals;
+module.exports.applyNicks = applyNicks;

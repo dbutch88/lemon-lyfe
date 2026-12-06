@@ -281,7 +281,7 @@ function charLayers(cid,color,uid){
   switch(lk.pose){
     case 'cross':arms=arm([[76,136],[64,166],[118,160]],fist(119,160,8.5))+arm([[124,136],[138,166],[82,156]],fist(80,155,9))+gloss('M90 158 L112 154',2.6);break;
     case 'punch':arms=arm([[76,136],[66,168],[95,164]],palm(97,162,10.5))+arm([[124,136],[136,168],[106,160]],fist(105,158,10))+`<path d="M86 140 l-6 -8M100 136 l0 -10M114 140 l6 -8" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/>`;break;
-    case 'sling':arms=arm([[76,136],[70,164],[116,150]],fist(117,150,8.5))+`<path d="M174 116 L166 100M174 116 L182 100M174 116 L174 134" stroke="${INK}" stroke-width="8" stroke-linecap="round"/><path d="M174 116 L166 100M174 116 L182 100M174 116 L174 134" stroke="#a8743f" stroke-width="4.5" stroke-linecap="round"/><path d="M166 100 L117 150 L182 100" stroke="#c2372f" stroke-width="2.2" fill="none"/><circle cx="117" cy="150" r="3.5" fill="#777" ${W} stroke-width="1.6"/>`+arm([[124,136],[156,148],[174,132]],fist(174,132,8.5));break;
+    case 'sling':arms=arm([[76,136],[70,164],[116,150]],fist(117,150,8.5))+`<path d="M174 116 L166 100M174 116 L182 100M174 116 L174 134" stroke="${INK}" stroke-width="8" stroke-linecap="round"/><path d="M174 116 L166 100M174 116 L182 100M174 116 L174 134" stroke="#a8743f" stroke-width="4.5" stroke-linecap="round"/><path d="M166 100 L117 150 L182 100" stroke="#c2372f" stroke-width="2.2" fill="none"/><circle cx="117" cy="150" r="3.5" fill="#777" ${W} stroke-width="1.6"/>`+arm([[145,130],[170,158],[174,132]],fist(174,132,8.5));break;
     case 'hips':arms=arm([[76,136],[52,164],[72,190]])+arm([[124,136],[148,164],[128,190]]);break;
     case 'fist':arms=arm([[76,136],[64,170],[68,200]])+arm([[124,136],[154,122],[164,92]],fist(164,86,11))+`<path d="M176 74 l8 -6M180 88 l10 0M172 64 l4 -9" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/>`;break;
     case 'notepad':arms=`<g transform="rotate(-8 92 168)"><rect x="76" y="148" width="32" height="40" rx="3" fill="#fffef5" ${W}/><path d="M82 160h20M82 168h20M82 176h14" stroke="#9fb6d9" stroke-width="2"/><rect x="76" y="148" width="32" height="6" fill="#d9412b" ${W} stroke-width="2"/></g>`+arm([[76,136],[64,168],[82,180]])+arm([[124,136],[138,166],[112,170]],fist(112,170,8.5)+`<path d="M110 168 L100 154" stroke="${INK}" stroke-width="6.5" stroke-linecap="round"/><path d="M110 168 L100 154" stroke="#f7c33a" stroke-width="3.5" stroke-linecap="round"/>`);break;
@@ -646,6 +646,7 @@ const fmtTime=t=>new Date(t).toLocaleString([], {weekday:'short',hour:'numeric',
 
 /* ---------- rendering ---------- */
 function render(){
+  if(!st&&window.LL_TITLE){if(window.LL_TITLE==='rules'&&window.LL_TITLE_DRAW)LL_TITLE_DRAW();return}
   const ae=document.activeElement;
   if(ae&&ae.closest&&ae.closest('#app')&&(ae.tagName==='INPUT')){pendingRender=true;return}
   pendingRender=false;
@@ -712,13 +713,13 @@ function renderHeader(){
     if(e)bits+=`<span class="chip mkchip now k-${e.k}" title="Market Day today: ${esc(STREET[e.k].n)}" aria-label="Market Day today: ${esc(STREET[e.k].n)}"><span class="mki">${STREET_ICON[e.k]}</span><span class="mkl">Today</span></span>`;
     else if(nx){const n=nx.day-st.day;bits+=`<span class="chip mkchip ${n<=1?'soon':''}" title="Next Market Day: ${DW().toLowerCase()} ${nx.day}" aria-label="Next Market Day in ${n} turn${n>1?'s':''}">${MK_SVG}<span class="mkl">${n<=1?'Next':'in '+n}</span><span class="mkn">${n}</span></span>`}}
   if(!st.tut&&st.mode==='game'&&(st.status==='setup'||st.status==='active')){const left=st.nextResolveAt-Date.now();bits+=`<span class="chip clock ${left<30000&&!st.paused?'urgent':''}" id="turnclock" role="timer" aria-label="Time left this turn">${st.paused?'⏸':'⏱'} ${clockText()}</span>`}
-  if(isTester()&&st.hostId===realMe&&(st.status==='setup'||st.status==='active'))bits+=`<button class="chip pausebtn ${st.paused?'on':''}" data-act="pause" aria-label="${st.paused?'Resume the turn clock':'Pause the turn clock'}" title="Testing: ${st.paused?'resume':'pause'} the turn clock">${st.paused?'▶':'⏸'}</button>`;
+  if(!TUT&&isTester()&&st.hostId===realMe&&(st.status==='setup'||st.status==='active'))bits+=`<button class="chip pausebtn ${st.paused?'on':''}" data-act="pause" aria-label="${st.paused?'Resume the turn clock':'Pause the turn clock'}" title="Testing: ${st.paused?'resume':'pause'} the turn clock">${st.paused?'▶':'⏸'}</button>`;
   const info=st.status!=='over'?`<p class="navinfo">${inN}/${alive.length} orders in · ${esc(countdown())}</p>`:'';
   if(p)bits+=`${me!==realMe?`<span class="chip">${avatar(charOf(me),p.color,18)}${esc(p.name)}</span>`:st.status==='setup'?`<span class="chip mechip" style="border-color:${esc(p.color)}" title="You're ${esc(p.name)}">${avatar(charOf(me),p.color,18)}</span>`:''}<span class="chip cash">${salesPending()?'$ ?':salesShowing()?`<span data-countup data-from="${p.cash-(lastSales()?.amt||0)}" data-to="${p.cash}">$${p.cash-(lastSales()?.amt||0)}</span>`:'$'+p.cash}</span>${allyOf(st,me)?(()=>{const v=allyOf(st,me),act=activeAlly(st,me)===v,left=p.allyUntil-st.day+1;return `<button class="chip allychip" data-act="tab" data-tab="crews" title="Allied with ${esc(st.players[v].name)}" aria-label="Allied with ${esc(st.players[v].name)}, ${act?left+' turns left':'starts next turn'}">${ALLY_SVG}${avatar(charOf(v),crewColor(v),18)}<b>${act?left:'·'}</b></button>`})():''}${p.loan?(()=>{const m=bankCfg(st).meter,sg=dadStage(p.loan,m);return `<button class="chip dadchip s${sg}" data-act="dad-open" title="Dad Meter ${p.loan.bars}/${m} · you owe $${p.loan.owe}" aria-label="Dad Meter ${p.loan.bars} of ${m}, you owe $${p.loan.owe}">${dadFace(sg,20)}</button>`})():''}`;
-  {const ms=document.getElementById('menuslot');if(ms)ms.innerHTML=`<button class="menubtn" data-act="nav-t" aria-expanded="${navOpen}" aria-controls="tabs">${navOpen?'Close ✕':'Menu ☰'}</button>`}
+  {const ms=document.getElementById('menuslot');if(ms)ms.innerHTML=TUT?`<button class="menubtn tutexit" data-tut="skip" aria-label="Exit the tutorial">✕ Exit</button>`:`<button class="menubtn" data-act="nav-t" aria-expanded="${navOpen}" aria-controls="tabs">${navOpen?'Close ✕':'Menu ☰'}</button>`}
   s.innerHTML=bits;{const tp=document.querySelector('.top');if(tp)document.documentElement.style.setProperty('--toph',tp.offsetHeight+'px');document.documentElement.classList.toggle('navopen',!!navOpen)}t.hidden=!navOpen;{const tp=document.querySelector(".top");if(tp){tp.classList.toggle("hasdad",!!(p&&p.loan));tp.classList.toggle("hasally",!!(p&&allyOf(st,me)))}}
   const tabsHtml=null;
-  const tabs=[['crews','Crews'],['log','Log'],['rules','Rules']];const tipsBtn=`<div class="menurow"><span><button class="linkbtn tipsbtn" data-act="tips-reset">Show tips again</button>${TUT?'':' · <button class="linkbtn tipsbtn" data-act="tut-go">Tutorial</button>'}</span><button class="soundbtn ${sndOn?'on':''}" data-act="sound-t" aria-pressed="${sndOn}">${sndOn?'🔊 Sound on':'🔇 Sound off'}</button></div>`;
+  const tabs=[['crews','Crews'],['log','Log'],['rules','Rules']];const tipsBtn=`<div class="menurow"><span class="menubig"><button class="btn primary navb" data-act="tips-reset">💡 Show tips again</button>${TUT?'':'<button class="btn primary navb" data-act="tut-go">🎓 Tutorial</button>'}</span><button class="soundbtn ${sndOn?'on':''}" data-act="sound-t" aria-pressed="${sndOn}">${sndOn?'🔊 Sound on':'🔇 Sound off'}</button></div>`;
   t.innerHTML=info+(navOpen?meDrawer()+adminDrawer():'')+(navOpen?tipsBtn:'')+`<div class="tabrow">`+tabs.map(([k,v])=>`<button data-act="tab" data-tab="${k}" aria-current="${tab===k}">${v}${k==='board'&&(morningPending()||(iPlay()&&(!hasOrder(me)||dirty)))?' •':''}</button>`).join('')+`</div>`;
 }
 function crewColor(u){return st.players[u]?.color||'#888'}
@@ -1167,11 +1168,11 @@ const myCrews=()=>st&&st.players?seatOrder(st).filter(u=>u===realMe||st.players[
 let confirmConcede=false;
 function meDrawer(){const p=myP();if(!p||p.alive===false||(st.status!=='active'&&st.status!=='setup'))return'';
   if(p.cpu==='idle')return `<div class="drawer-me"><p class="small">The computer is running ${esc(p.name)} while you're away.</p><button class="btn primary" data-act="reclaim">Take back control</button></div>`;
-  if(p.cpu)return `<div class="drawer-me"><p class="small muted">You conceded. The computer runs ${esc(p.name)} now.</p></div>`;
+  if(p.cpu)return `<div class="drawer-me"><p class="small muted">You conceded. The computer runs ${esc(p.name)} now.</p>${canLeave()?`<button class="btn primary" data-act="leave-game">Leave game</button>`:''}</div>`;
   let h='';
   if(surrenderAvail(st,me)&&p.declinedSurrender)h+=`<button class="btn primary" data-act="sur-accept">Accept the surrender and win</button>`;
-  if(st.status==='active')h+=confirmConcede?`<div class="concede-box"><p class="small"><strong>Concede?</strong> The computer takes over ${esc(p.name)} and plays it safe. You can't take it back.</p><div class="row"><button class="btn danger" data-act="concede-yes">Yes, concede</button><button class="btn" data-act="concede-no">Cancel</button></div></div>`
-    :`<button class="linkbtn concede-link" data-act="concede">Concede…</button>`;
+  if(st.status==='active')h+=confirmConcede?`<div class="concede-box"><p class="small"><strong>Concede?</strong> The computer takes over ${esc(p.name)} and plays it safe. You can't take it back.</p><div class="row">${canLeave()?`<button class="btn danger" data-act="concede-yes" data-leave="1">Concede and leave</button><button class="btn" data-act="concede-yes">Concede and watch</button>`:`<button class="btn danger" data-act="concede-yes">Yes, concede</button>`}<button class="btn" data-act="concede-no">Cancel</button></div></div>`
+    :`<button class="btn danger concede-big" data-act="concede">🏳️ Concede</button>`;
   return h?`<div class="drawer-me">${h}</div>`:''}
 const dadSeenMem={};
 function dadKey(){return 'sc-dad-'+st.gameId+'-'+me}
@@ -1199,7 +1200,7 @@ function endgameSheet(){const p=myP();if(!p||st.status!=='active'||morningPendin
     <div class="row"><button class="btn primary" data-act="sur-accept">Accept and win</button><button class="btn" data-act="sur-decline">Keep fighting</button></div><p class="small muted">You can still accept later from the Menu.</p></div>`}
   if(!st.maxDays&&!isCpu(p)){const lead=humansAlive(st).find(u=>u!==me&&cornersOf(st,u).length*2>st.corners.length);let seen=true;try{seen=localStorage.getItem('sc-cprompt-'+st.gameId+'-'+me)==='1'}catch(e){}
     if(lead&&!seen)return `<div class="scrim"></div><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="cp-t"><h2 id="cp-t">${esc(st.players[lead].name)} holds more than half the block</h2><p>You can concede and let the computer run your crew, or fight on.</p>
-      <div class="row"><button class="btn" data-act="cprompt-concede">Concede</button><button class="btn primary" data-act="cprompt-fight">Fight on</button></div></div>`}
+      <div class="row"><button class="btn" data-act="cprompt-concede"${canLeave()?' data-leave="1"':''}>${canLeave()?'Concede and leave':'Concede'}</button><button class="btn primary" data-act="cprompt-fight">Fight on</button></div></div>`}
   return''}
 function awayPanel(){const p=myP();if(!p||p.alive===false||!p.cpu||(st.status!=='active'&&st.status!=='setup'))return'';
   return p.cpu==='idle'?`<div class="panel away">${avatar(charOf(me),p.color,40)}<div><strong>The computer ran your crew while you were away.</strong><p class="small muted">You missed ${MISS_LIMIT} turns in a row. Jump back in whenever you're ready.</p></div><button class="btn primary" data-act="reclaim">Take back control</button></div>`
@@ -1956,7 +1957,8 @@ document.addEventListener('click',async e=>{
   if(act==='dad-pay'){markDadSeen();tab='board';dayPhase='shop';shopTab='bank';return render()}
   if(act==='dad-later'){markDadSeen();return render()}
   if(act==='concede-no'){confirmConcede=false;return render()}
-  if(act==='concede-yes'||act==='cprompt-concede'){confirmConcede=false;navOpen=false;try{localStorage.setItem('sc-cprompt-'+st.gameId+'-'+me,'1')}catch(e){}const who=me,p=st.players[who];return save(()=>srvAct('concede',{},()=>stateRef.update({players:{[who]:{cpu:'conceded',cpuNote:true,style:p.style||'turtle'}}})))}
+  if(act==='concede-yes'||act==='cprompt-concede'){confirmConcede=false;navOpen=false;try{localStorage.setItem('sc-cprompt-'+st.gameId+'-'+me,'1')}catch(e){}const who=me,p=st.players[who],lv=el.dataset.leave==='1'&&canLeave();return save(async()=>{await srvAct('concede',{},()=>stateRef.update({players:{[who]:{cpu:'conceded',cpuNote:true,style:p.style||'turtle'}}}));if(lv)LL.leave()})}
+  if(act==='leave-game'){if(canLeave())LL.leave();return}
   if(act==='cprompt-fight'){try{localStorage.setItem('sc-cprompt-'+st.gameId+'-'+me,'1')}catch(e){}return render()}
   if(act==='reclaim'){const who=me;navOpen=false;draftKey='';return save(()=>srvAct('reclaim',{},()=>stateRef.update({players:{[who]:{cpu:null,missed:0}}})))}
   if(act==='sur-decline'){const who=me;return save(()=>srvAct('sur-decline',{},()=>stateRef.update({players:{[who]:{declinedSurrender:true}}})))}
@@ -2034,7 +2036,7 @@ function memDb(){const S={},subs=[],cl=o=>o==null?o:JSON.parse(JSON.stringify(o)
       onSnapshot:cb=>{let last;const f=()=>{const l=kids(p),v=JSON.stringify(l.map(d=>[d.id,d.data()]));if(v!==last){last=v;cb({docs:l})}};subs.push(f);setTimeout(f,0);return()=>{}}});return q([])}}}
 const tutDone=()=>{try{return localStorage.getItem('sc-tut-done')==='1'}catch(e){return false}};
 function tutLaunch(){try{Object.keys(localStorage).filter(k=>k.includes('tutorial-1')).forEach(k=>localStorage.removeItem(k));sessionStorage.setItem('ll-tut','1')}catch(e){notice='The tutorial needs browser storage, which is blocked here.';return render()}location.reload()}
-function tutExit(){try{sessionStorage.removeItem('ll-tut');Object.keys(localStorage).filter(k=>k.includes('tutorial-1')).forEach(k=>localStorage.removeItem(k));localStorage.setItem('sc-tut-done','1');['place','sales','shop','recruits','attack','move','send','recap','bank','trick','tricks','ally'].forEach(k=>localStorage.setItem('sc-guide-'+k,'1'))}catch(e){}location.reload()}
+function tutExit(){try{sessionStorage.removeItem('ll-tut');Object.keys(localStorage).filter(k=>k.includes('tutorial-1')).forEach(k=>localStorage.removeItem(k));localStorage.setItem('sc-tut-done','1');['place','sales','shop','recruits','attack','move','send','recap','bank','trick','tricks','ally'].forEach(k=>localStorage.setItem('sc-guide-'+k,'1'))}catch(e){}if(window.LL)location.href=location.pathname+(/[?&]mock/.test(location.search)?'?mock=1':'');else location.reload()}
 function squirt(){try{
   const o=document.createElement('div');o.className='squirt';o.setAttribute('aria-hidden','true');
   const R=70,N=26,pts=[],rnd=(a,b)=>a+Math.random()*(b-a);
@@ -2052,8 +2054,32 @@ function squirt(){try{
   o.innerHTML=h;document.body.appendChild(o);setTimeout(()=>o.remove(),3000)}catch(e){}}
 function fmtWait(ms){const t=Math.max(0,Math.floor(ms/1000)),h=Math.floor(t/3600),m=Math.floor(t/60)%60,x=t%60,p=n=>String(n).padStart(2,'0');return h?`${h}:${p(m)}:${p(x)}`:`${m}:${p(x)}`}
 setInterval(()=>{if(document.hidden)return;document.querySelectorAll('.lobtimer[data-since]').forEach(e=>{e.textContent='⏱ '+fmtWait(Date.now()- +e.dataset.since)})},1000);
+/* Title screen art: the six crew bosses posed around the lemonade stand.
+   Three stand behind the counter, three in front; each figure is the same art as the character cards. */
+function titleHero(){
+  const K='#141414',kid=(id,cx,top,sc,flip)=>{const c=CHAR_BY[id],uid='th'+(++svgUid);return `<g class="thkid" transform="translate(${cx} ${top}) scale(${flip?-sc:sc} ${sc}) translate(-100 0)">${charLayers(id,c.color,uid)}</g>`};
+  return `<svg class="tt-hero" viewBox="0 0 380 292" role="img" aria-label="The six crew bosses posing around a lemonade stand">
+  <defs><pattern id="tt-stripe" width="34" height="10" patternUnits="userSpaceOnUse"><rect width="17" height="10" fill="#f7d538"/><rect x="17" width="17" height="10" fill="#fffaf0"/></pattern></defs>
+  <rect x="88" y="58" width="10" height="110" fill="#b9773e" stroke="${K}" stroke-width="3"/><rect x="282" y="58" width="10" height="110" fill="#b9773e" stroke="${K}" stroke-width="3"/>
+  ${kid('priya',140,94,.4)}${kid('kenji',190,88,.42)}${kid('amira',240,94,.4,true)}
+  <path d="M76 62h228l14 28H62z" fill="url(#tt-stripe)" stroke="${K}" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M62 90q16 13 32 0q16 13 32 0q16 13 32 0q16 13 32 0q16 13 32 0q16 13 32 0q16 13 32 0q16 13 32 0" fill="#f7d538" stroke="${K}" stroke-width="3" stroke-linejoin="round"/>
+  <rect x="70" y="36" width="240" height="26" rx="5" fill="#2c8a4f" stroke="${K}" stroke-width="3"/>
+  <text x="190" y="55" text-anchor="middle" font-family="Bungee, 'Arial Black', sans-serif" font-size="16" fill="#fff">FRESH LEMONADE</text>
+  <g><path d="M84 128h26l-2 32H86z" fill="#e8f6ff" fill-opacity=".9" stroke="${K}" stroke-width="2.5" stroke-linejoin="round"/><path d="M85 138h24l-1 21H87z" fill="#f7d538"/><path d="M110 132q10 2 8 12t-9 9" fill="none" stroke="${K}" stroke-width="2.5"/><circle cx="104" cy="129" r="6" fill="#fff6c2" stroke="${K}" stroke-width="2"/></g>
+  <g transform="translate(258 142)"><rect x="0" y="9" width="40" height="8" rx="2" fill="#7cc576" stroke="${K}" stroke-width="2.2"/><rect x="2" y="2" width="40" height="8" rx="2" fill="#8fd488" stroke="${K}" stroke-width="2.2"/><rect x="-1" y="-5" width="40" height="8" rx="2" fill="#7cc576" stroke="${K}" stroke-width="2.2"/><rect x="15" y="-6" width="8" height="24" fill="#f7d538" stroke="${K}" stroke-width="2"/></g>
+  <rect x="72" y="172" width="236" height="84" rx="4" fill="#d79a5a" stroke="${K}" stroke-width="3"/><path d="M74 198h232M74 226h232" stroke="${K}" stroke-width="2" opacity=".3"/>
+  <rect x="62" y="160" width="256" height="14" rx="4" fill="#b9773e" stroke="${K}" stroke-width="3"/>
+  <g transform="rotate(-3 210 210)"><g class="tt-sign"><rect x="166" y="190" width="96" height="40" rx="6" fill="#fff6c2" stroke="${K}" stroke-width="3"/><text x="214" y="209" text-anchor="middle" font-family="Bungee, 'Arial Black', sans-serif" font-size="12.5" fill="${K}">LEMONADE</text><text x="214" y="224" text-anchor="middle" font-family="Bungee, 'Arial Black', sans-serif" font-size="11" fill="#c2372f">25¢</text>
+    <rect x="160" y="184" width="20" height="9" rx="1.5" fill="#f3ead2" fill-opacity=".92" stroke="#b8ab88" stroke-width="1" transform="rotate(-35 170 188)"/><rect class="tt-tape2" x="248" y="184" width="20" height="9" rx="1.5" fill="#f3ead2" fill-opacity=".92" stroke="#b8ab88" stroke-width="1" transform="rotate(35 258 188)"/></g></g>
+  <g><rect x="300" y="226" width="56" height="40" rx="3" fill="#c98a4b" stroke="${K}" stroke-width="3"/><ellipse cx="314" cy="224" rx="10" ry="8" fill="#f7d538" stroke="${K}" stroke-width="2.5"/><ellipse cx="334" cy="222" rx="10" ry="8" fill="#f7d538" stroke="${K}" stroke-width="2.5"/><ellipse cx="324" cy="214" rx="10" ry="8" fill="#f7d538" stroke="${K}" stroke-width="2.5"/></g>
+  ${kid('mateo',112,182,.5)}${kid('zuri',52,164,.6)}${kid('liam',326,164,.6,true)}
+  <rect x="4" y="274" width="372" height="16" rx="6" fill="#d9d5cc" stroke="${K}" stroke-width="3"/>
+  </svg>`}
+function rulesReset(){rMode='quick';rIdx=0;rAt=0}
+function canLeave(){return !TUT&&!!(window.LL&&LL.leave&&LL.code&&LL.code())}
 function navRow(){if(TUT)return'';const b=[];
-  if(window.LL&&LL.code&&LL.code())b.push(`<button class="btn primary navb" data-ll="switch">Switch game</button>`);
+  if(window.LL&&LL.code&&LL.code())return `<div class="navrow" style="--n:1;max-width:160px"><button class="btn navb" data-ll="switch">‹ Main menu</button></div>`;
   b.push(`<button class="btn primary navb" data-act="tut-go">${tutDone()?'Replay the tutorial':'Play the tutorial'}</button>`);
   b.push(`<button class="btn primary navb" data-act="tab" data-tab="rules">How to play</button>`);
   return `<div class="navrow" style="--n:${b.length}">${b.join('')}</div>`}
@@ -2254,4 +2280,4 @@ if(TUT){
   setInterval(tutTick,200);
 }
 
-;globalThis.__engine={resolveDay,botOrders,normalizeNames,humansAlive,aliveUids,isCpu,startFrom,canAlly,offerFrom,surrenderAvail,ALLY_TURNS,TESTER_HASH};
+;globalThis.__engine={resolveDay,botOrders,normalizeNames,humansAlive,aliveUids,isCpu,startFrom,canAlly,offerFrom,surrenderAvail,ALLY_TURNS,TESTER_HASH,ptsOf,cornersOf};
