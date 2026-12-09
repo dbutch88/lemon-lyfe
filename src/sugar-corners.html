@@ -1466,7 +1466,8 @@ function renderHeader(){
 function crewColor(u){return st.players[u]?.color||'#888'}
 const STAMPS={def:'<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="currentColor"/></svg>DEFENDED!',took:'TAKEN!',loan:'LOAN APPROVED',news:'',trick:'',ally:'ALLIANCE!',betray:'BETRAYED!',free:'DEBT FREE!',dad:'GROUNDED!',door:'DAD’S AT THE DOOR!'};
 // Full-board view on a tall screen: the board area takes the neighbourhood's own shape and the map fits it snugly (a wide map is turned on its side first).
-const tallFull=()=>vm==='board'&&!replay&&innerHeight>innerWidth*1.15;
+/* The full-board view keeps the same orientation as the normal view, so streets never swap direction. */
+const tallFull=()=>false;
 function boardGeom(){const R0=st.rows,C0=st.cols,TR=tallFull()&&C0>R0,rows=TR?C0:R0,cols=TR?R0:C0,cell=110,pad=66,padX=TR?134:pad;
   return{R0,C0,TR,rows,cols,cell,pad,padX,W:(cols-1)*cell+padX*2,H:(rows-1)*cell+pad*2}}
 function boardSVG(){

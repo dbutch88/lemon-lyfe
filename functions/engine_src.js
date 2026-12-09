@@ -725,7 +725,8 @@ function renderHeader(){
 function crewColor(u){return st.players[u]?.color||'#888'}
 const STAMPS={def:'<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="currentColor"/></svg>DEFENDED!',took:'TAKEN!',loan:'LOAN APPROVED',news:'',trick:'',ally:'ALLIANCE!',betray:'BETRAYED!',free:'DEBT FREE!',dad:'GROUNDED!',door:'DAD’S AT THE DOOR!'};
 // Full-board view on a tall screen: the board area takes the neighbourhood's own shape and the map fits it snugly (a wide map is turned on its side first).
-const tallFull=()=>vm==='board'&&!replay&&innerHeight>innerWidth*1.15;
+/* The full-board view keeps the same orientation as the normal view, so streets never swap direction. */
+const tallFull=()=>false;
 function boardGeom(){const R0=st.rows,C0=st.cols,TR=tallFull()&&C0>R0,rows=TR?C0:R0,cols=TR?R0:C0,cell=110,pad=66,padX=TR?134:pad;
   return{R0,C0,TR,rows,cols,cell,pad,padX,W:(cols-1)*cell+padX*2,H:(rows-1)*cell+pad*2}}
 function boardSVG(){
@@ -1125,7 +1126,7 @@ function lobbyView(){
     const lenSeg=`<div class="field lenfield"><label>Length</label><div class="seg lens" role="group" aria-label="Game length">${['std','long','xl'].map(l=>`<button data-act="llen" data-l="${l}" aria-pressed="${lobbyLen===l}">${LEN_NAME[l]}</button>`).join('')}</div><span class="small muted lenhint">First to <b>${LEN_PTS[lobbyLen][1]}</b> points (${LEN_PTS[lobbyLen][0]} with 3 crews)</span></div>`;
     const slider=`<div class="field lenfield"><label for="f-len">${lm==='campaign'?'Days':'Turns'} <span class="small muted">${LEN_MIN}–${lmax}</span> <output id="f-len-out" class="lenout">${len}</output></label><input id="f-len" type="range" min="${LEN_MIN}" max="${lmax}" step="5" value="${len}" aria-valuetext="${len} ${lm==='campaign'?'days':'turns'}"></div>`;
     const tgt=targetFor(lobbyLen,lobbyCrews),sd=lobbySudden?`Sudden Death from turn ${lobbySudden}`:'No Sudden Death';
-    const sumRows=[['Crews',lobbyCrews],['Game',lm==='lcs'?'Last Crew Standing':LEN_NAME[lobbyLen]],['Turn time',fmtTurn(tsel)],['Rules',lobbyBasic?'Basic':'Full'],['Market Days',lobbyNews?'On':'Off']];
+    const sumRows=[['Crews',lobbyCrews],['Game',lm==='lcs'?'Last Crew Standing':LEN_NAME[lobbyLen]],['Turn time',fmtTurn(tsel)],['Rules',lobbyBasic?'Basic':'Full'],['Market Days',lobbyNews?'On':'Off'],...(window.LL?[['Who can join',lobbyPub?'Anyone':'Invite only']]:[])];
     const segB=(act,attr,v,on,t)=>`<button data-act="${act}" data-${attr}="${v}" aria-pressed="${on}">${t}</button>`;
     const setRow=(lbl,ctl,note)=>`<div class="setrow"><span class="setlbl">${lbl}</span><div class="setctl">${ctl}${note?`<span class="small muted setnote">${note}</span>`:''}</div></div>`;
     const adv=[
@@ -1135,7 +1136,8 @@ function lobbyView(){
         setRow('Sudden Death',`<div class="seg sds" role="group" aria-label="Sudden Death starts">${SUDDEN_OPTS.map(v=>segB('lsd','v',v,lobbySudden===v,v?'Turn '+v:'Off')).join('')}</div>`,lobbySudden?`From turn ${lobbySudden}, every crew loses its least-guarded corner each night, and one more every ${SD_RAMP} nights.`:'The game runs until one crew is left.'),
       setRow('Turn time',`<select id="f-turn">${TURN_OPTS.filter(m=>lm==='lcs'||m<1440).map(m=>`<option value="${m}" ${m===tsel?'selected':''}>${fmtTurn(m)}</option>`).join('')}</select>`),
       setRow('Rules',`<div class="seg rulesseg" role="group" aria-label="Rules">${segB('lbasic','v',1,lobbyBasic,'Basic')}${segB('lbasic','v',0,!lobbyBasic,'Full')}</div>`,lobbyBasic?'Great for a first game: no Dirty Tricks, Bank of Mom &amp; Dad, or Alliances.':'Everything on: Dirty Tricks, the Bank of Mom &amp; Dad, and Alliances.'),
-      setRow('Market Days',`<div class="seg">${segB('lnews','v',1,lobbyNews,'On')}${segB('lnews','v',0,!lobbyNews,'Off')}</div>`,'A block-wide event every 5 turns.')].join('');
+      setRow('Market Days',`<div class="seg">${segB('lnews','v',1,lobbyNews,'On')}${segB('lnews','v',0,!lobbyNews,'Off')}</div>`,'A block-wide event every 5 turns.'),
+      ...(window.LL?[setRow('Who can join',`<div class="seg">${segB('lpub','v',1,lobbyPub,'Anyone')}${segB('lpub','v',0,!lobbyPub,'Invite only')}</div>`,lobbyPub?'Your game shows up in the Join Game list.':"Hidden from the list. You'll get a code to send friends.")]:[])].join('');
     return navRow()+`<div class="panel setuppanel">
       <div class="field">${charSelect(pickChar,{},'pick-char')}</div>
       <div class="setbox">
@@ -1152,10 +1154,11 @@ function lobbyView(){
     if(u===realMe&&joined&&iPlayLobby())right=`<button class="btn primary lobbtn" data-act="lobby-pick">${lobbyPick?'Done':'Change character'}</button>`;
     else if(p.bot&&host)right=`<div class="seg lobskill" role="group" aria-label="Computer skill for ${esc(p.name)}">${['easy','normal','hard'].map(l=>`<button data-act="bot-skill" data-u="${u}" data-l="${l}" aria-pressed="${lvlOf(u)===l}">${l[0].toUpperCase()+l.slice(1)}</button>`).join('')}</div><button class="lobx" data-act="rm-bot" data-u="${u}" aria-label="Remove ${esc(p.name)}">✕</button>`;
     else if(p.bot)right=`<span class="small muted">${lvlOf(u)[0].toUpperCase()+lvlOf(u).slice(1)}</span>`;
-    return `<li class="lobrow">${avatar(cm,CHAR_BY[cm]?.color,34)}<div class="lobwho"><b>${esc(p.name)}</b><span class="small muted">${cm?`“${CHAR_BY[cm].nick}”`:''}${tags?` · ${tags}`:''}</span></div><div class="lobright">${right}</div></li>`};
+    return `<li class="lobrow">${avatar(cm,CHAR_BY[cm]?.color,34)}<div class="lobwho"><b>${esc(p.name)}</b><span class="small muted">${p.nick?`<span class="lobnick">${esc(p.nick)}</span> · `:''}${cm?`“${CHAR_BY[cm].nick}”`:''}${tags?` · ${tags}`:''}</span></div><div class="lobright">${right}</div></li>`};
   const openRow=()=>`<li class="lobrow open"><span class="seatdot big" aria-hidden="true"></span><div class="lobwho"><span class="muted">Open seat</span></div><div class="lobright">${host?`<button class="btn primary lobbtn" data-act="add-bot" ${canWrite?'':'disabled'}>Add computer crew</button>`:''}</div></li>`;
   let h=navRow()+`<div class="panel lobpanel"><div class="lobtop"><span class="eyebrow">Lobby · ${ids.length} of ${seats} crews</span><span class="lobtimer" data-since="${st.createdAt||Date.now()}" title="Time in the lobby">⏱ ${fmtWait(Date.now()-(st.createdAt||Date.now()))}</span></div>
     <div class="lobhero"><svg class="lobwedge" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#f6d32d" stroke="#141414" stroke-width="5"/><circle cx="50" cy="50" r="37" fill="#fff6c2" stroke="#141414" stroke-width="2.5"/>${Array.from({length:8},(_,k)=>`<path d="M50 50 L${(50+34*Math.cos(k*Math.PI/4+.12)).toFixed(1)} ${(50+34*Math.sin(k*Math.PI/4+.12)).toFixed(1)} A34 34 0 0 1 ${(50+34*Math.cos((k+1)*Math.PI/4-.12)).toFixed(1)} ${(50+34*Math.sin((k+1)*Math.PI/4-.12)).toFixed(1)}Z" fill="#fbe25a" stroke="#141414" stroke-width="1.5" stroke-linejoin="round"/>`).join('')}<circle cx="50" cy="50" r="4" fill="#fff6c2" stroke="#141414" stroke-width="1.5"/></svg><h2 class="${open?'lobpulse':''}">${open?'Waiting for crews':'Ready to start'}</h2></div>
+    ${window.LL&&LL.code&&LL.code()?(st.pub===false?`<div class="lobcode"><span class="small">Invite code</span><b class="mono">${esc(LL.code())}</b><button class="btn lobbtn" data-act="copy-code">Copy</button></div>`:`<p class="small muted lobnote">${open?'Listed in Join Game, so anyone can take an open seat.':'Every seat is filled.'}</p>`):''}
     <ul class="loblist">${ids.map(crewRow).join('')}${Array.from({length:open},openRow).join('')}</ul>`;
   if(joined&&iPlayLobby()&&lobbyPick)h+=`<div class="field">${charSelect(cmap[realMe],takenByOthers(realMe),'set-char')}</div>`;
   if(!joined&&me){const tk=takenByOthers(null);if(!pickChar||tk[pickChar])pickChar=(CHARS.find(c=>!tk[c.id])||CHARS[0]).id;
@@ -1757,7 +1760,7 @@ function applyZoomUi(){const z=document.querySelector('.zoomctl');if(z)z.classLi
 function pokeZoom(){zoomUiUntil=Date.now()+2800;applyZoomUi();clearTimeout(zoomT);zoomT=setTimeout(applyZoomUi,2850)}
 document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('.stage .rp-board'))pokeZoom()},true);
 document.addEventListener('wheel',e=>{if(e.target.closest&&e.target.closest('.stage .rp-board'))pokeZoom()},{capture:true,passive:true});
-let lobbyAdv=false,lobbyCrews=4,lobbyMode='game',lobbyNews=true,lobbyLen='std',lobbySudden=80,lobbyBasic=(()=>{try{return !localStorage.getItem('sc-played')}catch(e){return true}})();
+let lobbyAdv=false,lobbyPub=true,lobbyCrews=4,lobbyMode='game',lobbyNews=true,lobbyLen='std',lobbySudden=80,lobbyBasic=(()=>{try{return !localStorage.getItem('sc-played')}catch(e){return true}})();
 const SUDDEN_OPTS=[0,60,70,80,90,100];
 const REACTS=['Nice try 😏','Truce?','You’ll pay for that!','GG 🍋','Oops 😬','Watch your corners','Lemonade’s on me','😂'];
 let reacts={},reactSeen={},toasts=[],reactOpen=false,reactAt=0,reactTo='';
@@ -1808,6 +1811,8 @@ document.addEventListener('click',async e=>{
   if(act==='rulesmode'){rMode=el.dataset.m;rIdx=0;rAt=Date.now();rDir=1;return render()}
   if(act==='rtopic'){rMode='all';rIdx=+el.dataset.i;rAt=Date.now();rDir=1;return render()}
   if(act==='rgo'){const i=+el.dataset.i;if(i===rIdx)return;rDir=i>rIdx?1:-1;rIdx=i;rAt=Date.now();return render()}
+  if(act==='copy-code'){const c=window.LL&&LL.code&&LL.code();if(c){try{navigator.clipboard.writeText(c);notice='Code copied: '+c}catch(e){notice='Your code: '+c}}return render()}
+  if(act==='lpub'){lobbyPub=el.dataset.v==='1';return render()}
   if(act==='lcrews'){lobbyCrews=+el.dataset.n;return render()}
   if(act==='ladv'){lobbyAdv=!lobbyAdv;return render()}
   if(act==='lmode'){lobbyMode=el.dataset.m;return render()}
@@ -1879,9 +1884,9 @@ document.addEventListener('click',async e=>{
     const gm=lobbyMode!=='campaign',turnMin=gm?Math.max(1,Math.min(lobbyMode==='lcs'?1440:720,parseInt((document.getElementById('f-turn')||{}).value||formVals['f-turn'],10)||5)):0;const tv=(document.getElementById('f-time')||{}).value||'20:00',[hh,mm]=tv.split(':').map(Number),min=hh*60+mm;
     const lenEl=document.getElementById('f-len'),days=lobbyMode==='lcs'?0:lobbyMode==='game'?LEN_BACKSTOP[lobbyLen]:Math.max(LEN_MIN,Math.min(lobbyMode==='campaign'?CAMP_MAX:LEN_MAX,Math.round((parseInt(lenEl&&lenEl.value,10)||20)/5)*5));
     const lab=new Date(2000,0,1,hh,mm).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
-    return save(()=>stateRef.set({gameId:Math.random().toString(36).slice(2,10),status:'lobby',hostId:me,mode:gm?'game':'campaign',lcs:lobbyMode==='lcs',basic:!!lobbyBasic,sudden:lobbyMode==='lcs'?lobbySudden:0,lenSet:lobbyMode==='game'?lobbyLen:null,news:lobbyNews,turnMs:turnMin*60000,resolveMin:min,resolveLabel:lab,maxDays:days,seats:lobbyCrews,createdAt:Date.now(),players:{[me]:{name,seat:Date.now(),char:pickChar}}}))}
+    return save(()=>stateRef.set({gameId:Math.random().toString(36).slice(2,10),status:'lobby',hostId:me,mode:gm?'game':'campaign',lcs:lobbyMode==='lcs',basic:!!lobbyBasic,sudden:lobbyMode==='lcs'?lobbySudden:0,lenSet:lobbyMode==='game'?lobbyLen:null,news:lobbyNews,turnMs:turnMin*60000,resolveMin:min,resolveLabel:lab,maxDays:days,seats:lobbyCrews,pub:!!window.LL&&lobbyPub,createdAt:Date.now(),players:{[me]:Object.assign({name,seat:Date.now(),char:pickChar},window.LL&&LL.nick&&LL.nick()?{nick:LL.nick()}:{})}}))}
   if(act==='join'){const name=CHAR_BY[pickChar].name+"'s Crew";
-    return save(()=>stateRef.update({players:{[me]:{name,seat:Date.now(),char:pickChar}}}))}
+    return save(()=>stateRef.update({players:{[me]:Object.assign({name,seat:Date.now(),char:pickChar},window.LL&&LL.nick&&LL.nick()?{nick:LL.nick()}:{})}}))}
   if(act==='pick-char'){pickChar=el.dataset.c;return render()}
   if(act==='cs-step'){csDir=+el.dataset.d;csIdx=((csIdx??0)+csDir+CHARS.length)%CHARS.length;csAt=Date.now();return render()}
   if(act==='cs-go'){const i=+el.dataset.i;if(i===csIdx)return;csDir=i>(csIdx??0)?1:-1;csIdx=i;csAt=Date.now();return render()}
