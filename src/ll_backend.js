@@ -126,7 +126,7 @@ window.LL=(()=>{
         if(page==='rules'){app.innerHTML=back+(window.rulesView?window.rulesView():'');return}
         app.innerHTML=page==='join'?`${back}${joinPage()}`
           :page==='account'?`${back}${accountPage()}`
-          :`<div class="ttwrap"><div class="tthero">${window.titleHero?window.titleHero():''}</div><h1 class="tttitle">Lemon Lyfe</h1><p class="ttsub">Life gives you lemons. You get the juice.</p>
+          :`<div class="ttwrap"><div class="tthero">${window.titleHero?window.titleHero():''}</div><h1 class="tttitle">Lemon Lyfe</h1><p class="ttsub">Life gave you lemons. Who's got the juice?</p>
             <nav class="ttmenu" aria-label="Main menu">
               ${last?`<button class="ttbtn go" data-ll="cont">▶ Continue</button>`:''}
               <button class="ttbtn ${last?'':'go'}" data-ll="new">New Game</button>
