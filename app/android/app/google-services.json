@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "222128215268",
+    "project_id": "lemon-lyfe",
+    "storage_bucket": "lemon-lyfe.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:222128215268:android:6a411242c15cfa19c8c8f1",
+        "android_client_info": {
+          "package_name": "com.playlemonlyfe.game"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "222128215268-hug4a3c0gr22gscoksotfdetnheub8lp.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.playlemonlyfe.game",
+            "certificate_hash": "abd996f328d799500f7415c0818093565f7b739f"
+          }
+        },
+        {
+          "client_id": "222128215268-7sva9qha87dbohbejhg0jp1isucb4cjd.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCIJq2D2FUMLouUG2UZv2iXojzeUz6Nr1Q"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "222128215268-7sva9qha87dbohbejhg0jp1isucb4cjd.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
