@@ -172,7 +172,8 @@ window.LL=(()=>{
           :`<div class="sttiles">${tile(t.played,'Games')}${tile(t.wins,'Wins')}${tile(Math.round(100*t.wins/Math.max(1,t.played))+'%','Win rate')}${tile(t.top2,'Top-2 finishes')}${tile(t.bestStreak,'Best win streak')}${tile(t.alliances,'Alliances')}</div>
             ${fav?`<div class="stfav">${G.av(fav[0],40)}<div><span class="small muted">Favourite boss</span><b>${esc((G.boss(fav[0])||{}).name||fav[0])}</b><span class="small muted">${fav[1]} game${fav[1]>1?'s':''}</span></div></div>`:''}
             ${stats.recent&&stats.recent.length?`<h3 class="sthead">Recent games</h3><ul class="strecent">${stats.recent.map(r=>`<li>${G.av(r.char,28)}<span class="${r.won?'ok':''}"><b>${r.won?'Won':ord(r.rank)+' of '+r.of}</b>${r.conceded?' · conceded':''}</span><span class="small muted">${r.mode==='lcs'?'Last Crew':G.len[r.len]||'Points'} · ${new Date(r.endedAt).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span></li>`).join('')}</ul>`:''}`}
-          <h3 class="sthead">Sign-in</h3>${acctHTML(true)}</div>`};
+          <h3 class="sthead">Sign-in</h3>${acctHTML(true)}
+          <p class="small muted acctlinks"><a href="https://beta.playlemonlyfe.com/privacy" target="_blank" rel="noopener">Privacy policy</a> · <a href="https://beta.playlemonlyfe.com/terms" target="_blank" rel="noopener">Terms of use</a> · <a href="https://beta.playlemonlyfe.com/support" target="_blank" rel="noopener">Support</a></p></div>`};
       draw();
       const onClick=async e=>{const b=e.target.closest('[data-ll]');if(!b||!app.contains(b))return;const a=b.dataset.ll;if(/^acct-/.test(a))return;
         if(a==='tt-menu'){page='menu';msg='';return draw()}
@@ -252,7 +253,7 @@ window.LL=(()=>{
   .ttbtn.go{background:var(--lemon,#f7d538)}.ttbtn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #141414}
   .ttbtn:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
   @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .ttbtn:not(.go){background:#2a312c;color:var(--ink)}}
-  .ttback{align-self:flex-start}
+  .ttback{align-self:flex-start}.acctlinks{text-align:center;margin-top:12px}.acctlinks a{color:inherit}
   .jhead{display:flex;align-items:center;justify-content:space-between;gap:8px}.jfbtn{align-self:flex-start}.jfbtn.on{border-color:var(--lemon-ink);background:color-mix(in srgb,var(--lemon) 30%,var(--surface))}
   .jfbox{display:flex;flex-direction:column;gap:8px;padding:10px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg)}
   .jfrow{display:flex;flex-direction:column;gap:3px}.jfrow>.small{font-weight:700;color:var(--muted)}.seg.jfseg{display:flex;flex-wrap:wrap}.seg.jfseg button{flex:1 1 auto;min-height:32px;padding:2px 8px;font-size:12.5px;white-space:nowrap}
