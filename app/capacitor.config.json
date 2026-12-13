@@ -1,0 +1,6 @@
+{
+  "appId": "com.playlemonlyfe.game",
+  "appName": "Lemon Lyfe",
+  "webDir": "www",
+  "android": { "backgroundColor": "#f1f5ea" }
+}
