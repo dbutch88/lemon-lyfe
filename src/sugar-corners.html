@@ -805,7 +805,8 @@ function hash(str){let h=1779033703^str.length;for(let i=0;i<str.length;i++){h=M
 function rngFrom(seed){let a=seed;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const roll=(rng,d)=>1+Math.floor(rng()*d);
 function shuffle(arr,rng){const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-function layoutFor(n){return n<=3?{rows:2,cols:4}:n===4?{rows:3,cols:4}:{rows:4,cols:4}}
+/* Two crews get a smaller board, so the race isn't won just by grabbing empty corners. */
+function layoutFor(n){return n<=2?{rows:2,cols:3}:n===3?{rows:2,cols:4}:n===4?{rows:3,cols:4}:{rows:4,cols:4}}
 function label(s,i){const it=i>>2,q=i&3,r=Math.floor(it/s.cols),c=it%s.cols;return `the ${Q[q]} corner of ${ORD[r]} & ${AVE_SHORT[c]}`}
 function labelC(s,i){const t=label(s,i);return t.charAt(0).toUpperCase()+t.slice(1)}
 function labelS(s,i){const it=i>>2,q=i&3,r=Math.floor(it/s.cols),c=it%s.cols;return `${Q[q]} ${ORD[r]} & ${AVE_SHORT[c]}`}
@@ -858,7 +859,8 @@ function surrenderAvail(s,u){if(!s||s.status!=='active')return false;const p=s.p
   const others=aliveUids(s).filter(x=>x!==u);return others.length>0&&others.every(x=>isCpu(s.players[x]))&&cornersOf(s,u).length*2>s.corners.length}
 // ---- Points: first crew to the target wins. 1 per corner, +2 per full intersection, +3 per block, +2 Biggest Crew. Only your own corners count (allies share fight bonuses, not points).
 const LEN_PTS={std:[20,25],long:[25,30],xl:[30,35]},LEN_BACKSTOP={std:40,long:40,xl:50},LEN_NAME={std:'Standard',long:'Long',xl:'XL'},ALLY_FROM=3,NEAR_WIN=3;
-const targetFor=(len,n)=>(LEN_PTS[len]||LEN_PTS.std)[n<=3?0:1];
+/* 3 crews race to the lower target; 2 crews (smaller board, head to head) and 4+ crews use the higher one. */
+const targetFor=(len,n)=>(LEN_PTS[len]||LEN_PTS.std)[n===3?0:1];
 function ptsOf(s){const al=aliveUids(s),out={};let big=null,bk=-1,tie=false;
   for(const u of al){const k=soldiersOf(s,u);if(k>bk){bk=k;big=u;tie=false}else if(k===bk)tie=true}
   for(const u of al){let inters=0,blocks=0;const own=it=>[0,1,2,3].every(q=>s.corners[it*4+q].o===u);
