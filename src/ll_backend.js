@@ -22,15 +22,15 @@ window.LL=(()=>{
   /* ---------- ads (phone app only; the website shows a placeholder) ----------
      Google's test ad units for now. Swap ADS_IDS for the real AdMob units before launch. */
   const ADS_IDS={inter:'ca-app-pub-3940256099942544/1033173712',reward:'ca-app-pub-3940256099942544/5224354917'},ADS_TEST=true;
-  const ads=(()=>{let ready=null,privacy=false;
+  const ads=(()=>{let ready=null,privacy=false,lastErr='';const note=(w,e)=>{lastErr=w+': '+String(e&&(e.message||e.code)||e).slice(0,140);console.warn('ads',lastErr)};
     const P=()=>{const C=window.Capacitor;if(!C||!C.isNativePlatform||!C.isNativePlatform())return null;return C.Plugins&&C.Plugins.AdMob||null};
     function start(){if(ready)return ready;const A=P();ready=(async()=>{if(!A)return false;
       try{let ci=await A.requestConsentInfo();if(ci.isConsentFormAvailable&&ci.status==='REQUIRED')ci=await A.showConsentForm();
-        privacy=ci.privacyOptionsRequirementStatus==='REQUIRED';if(!ci.canRequestAds)return false;
-        await A.initialize({maxAdContentRating:'Teen'});return true}catch(e){console.warn('ads',e);return false}})();return ready}
+        privacy=ci.privacyOptionsRequirementStatus==='REQUIRED';if(!ci.canRequestAds){note('consent','ads not allowed yet');return false}
+        await A.initialize({maxAdContentRating:'Teen'});return true}catch(e){note('start',e);return false}})();return ready}
     /* Wait for the first of these events (or a time limit, so a stuck ad can never trap the player). */
     function once(A,evs,ms){const hs=[];return new Promise(res=>{let done=false;const fin=v=>{if(done)return;done=true;hs.forEach(h=>{try{h.remove()}catch(e){}});res(v)};
-      evs.forEach(([n,v])=>A.addListener(n,()=>fin(v)).then(h=>{if(done)h.remove();else hs.push(h)}));setTimeout(()=>fin('timeout'),ms)})}
+      evs.forEach(([n,v])=>Promise.resolve(A.addListener(n,()=>fin(v))).then(h=>{if(done)h.remove();else hs.push(h)}));setTimeout(()=>fin('timeout'),ms)})}
     async function show(kind){const A=P();if(!A||!await start())return{shown:false};
       try{if(kind==='reward'){await A.prepareRewardVideoAd({adId:ADS_IDS.reward,isTesting:ADS_TEST});let got=false;
           const h=await A.addListener('onRewardedVideoAdReward',()=>{got=true});
@@ -39,8 +39,8 @@ window.LL=(()=>{
         await A.prepareInterstitial({adId:ADS_IDS.inter,isTesting:ADS_TEST});
         const end=once(A,[['interstitialAdDismissed','closed'],['interstitialAdFailedToShow','fail']],120000);
         await A.showInterstitial();const r=await end;return{shown:r!=='fail'}}
-      catch(e){console.warn('ad',e);return{shown:false}}}
-    return{available:()=>!!P(),start,show,privacyNeeded:()=>privacy,
+      catch(e){note(kind,e);return{shown:false}}}
+    return{available:()=>!!P(),start,show,privacyNeeded:()=>privacy,lastErr:()=>lastErr,
       async privacyForm(){const A=P();if(A)try{await A.showPrivacyOptionsForm()}catch(e){}}}})();
 
   /* ---------- raw backends: path is relative to the game ---------- */
@@ -205,7 +205,7 @@ window.LL=(()=>{
             ${fav?`<div class="stfav">${G.av(fav[0],40)}<div><span class="small muted">Favourite boss</span><b>${esc((G.boss(fav[0])||{}).name||fav[0])}</b><span class="small muted">${fav[1]} game${fav[1]>1?'s':''}</span></div></div>`:''}
             ${stats.recent&&stats.recent.length?`<h3 class="sthead">Recent games</h3><ul class="strecent">${stats.recent.map(r=>`<li>${G.av(r.char,28)}<span class="${r.won?'ok':''}"><b>${r.won?'Won':ord(r.rank)+' of '+r.of}</b>${r.conceded?' · conceded':''}</span><span class="small muted">${r.mode==='lcs'?'Last Crew':G.len[r.len]||'Points'} · ${new Date(r.endedAt).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span></li>`).join('')}</ul>`:''}`}
           <h3 class="sthead">Sign-in</h3>${acctHTML(true)}
-          <p class="small muted acctlinks"><a href="https://beta.playlemonlyfe.com/privacy" target="_blank" rel="noopener">Privacy policy</a> · <a href="https://beta.playlemonlyfe.com/terms" target="_blank" rel="noopener">Terms of use</a> · <a href="https://beta.playlemonlyfe.com/support" target="_blank" rel="noopener">Support</a>${ads.privacyNeeded()?' · <a href="#" data-ll="acct-adprivacy">Ad privacy choices</a>':''}</p></div>`};
+          <p class="small muted acctlinks"><a href="https://beta.playlemonlyfe.com/privacy" target="_blank" rel="noopener">Privacy policy</a> · <a href="https://beta.playlemonlyfe.com/terms" target="_blank" rel="noopener">Terms of use</a> · <a href="https://beta.playlemonlyfe.com/support" target="_blank" rel="noopener">Support</a>${ads.lastErr()?' · <span class="muted">Ad problem: '+esc(ads.lastErr())+'</span>':''}${ads.privacyNeeded()?' · <a href="#" data-ll="acct-adprivacy">Ad privacy choices</a>':''}</p></div>`};
       draw();
       const onClick=async e=>{const b=e.target.closest('[data-ll]');if(!b||!app.contains(b))return;const a=b.dataset.ll;if(/^acct-/.test(a))return;
         if(a==='tt-menu'){page='menu';msg='';return draw()}
