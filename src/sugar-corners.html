@@ -1427,10 +1427,16 @@ function adGate(){if(TUT||!st||!adsOn()||!me)return'';
   if((st.status==='setup'||st.status==='active')&&!adSeen('pre')){startAd('pre');return adScreen()}
   const hk=halfKey();if(hk&&!adSeen(hk)&&nightPending()&&!replay){startAd(hk);return adScreen()}
   return''}
+/* In the phone app a real AdMob ad plays over this screen; when it closes, the break ends by itself. */
+const nativeAds=()=>!!(window.LL&&LL.ads&&LL.ads.available());
+function adFinish(ok){const a=adState;adState=null;clearInterval(adTick);if(a&&ok){if(a.kind==='scout'){markAd('scout-'+a.u);scoutOpen=a.u}else markAd(a.kind)}render()}
 function startAd(kind,extra){adState=Object.assign({kind,at:Date.now()},extra||{});clearInterval(adTick);
+  if(nativeAds()){adState.native=true;const mine=adState;LL.ads.show(kind==='scout'?'reward':'inter').then(r=>{if(adState!==mine)return;
+    if(kind==='scout'){if(r.rewarded||!r.shown)return adFinish(true);adFinish(false)}else adFinish(true)});return}
   adTick=setInterval(()=>{if(!adState){clearInterval(adTick);return}const left=Math.max(0,(adState.kind==='scout'?AD_REWARD:AD_SKIP)-Math.floor((Date.now()-adState.at)/1000)),c=document.getElementById('adcount'),r=document.getElementById('adring');
     if(c)c.textContent=left;if(r)r.style.setProperty('--p',Math.min(1,(Date.now()-adState.at)/1000/(adState.kind==='scout'?AD_REWARD:AD_SKIP)));if(left===0&&!adState.ready){adState.ready=true;clearInterval(adTick);render()}},200)}
-function adScreen(){const a=adState,scout=a.kind==='scout',half=a.kind.startsWith('half'),q=scout?st.players[a.u]:null;
+function adScreen(){if(adState&&adState.native){const k=adState.kind;return `<div class="adbreak" role="dialog" aria-modal="true" aria-labelledby="ad-t"><div class="ad-slot"><div class="ad-ph"><b>${k==='scout'?'🔍 Loading your scouting report…':k.startsWith('half')?'🍋 Halftime at the lemonade stand':'🏁 The block is waking up…'}</b><small>A short ad plays first.</small></div></div>${k==='scout'?'<button class="linkbtn ad-cancel" data-act="ad-cancel">No thanks</button>':''}</div>`}
+  const a=adState,scout=a.kind==='scout',half=a.kind.startsWith('half'),q=scout?st.players[a.u]:null;
   const title=scout?'Scouting report':half?'Halftime at the lemonade stand':'Pregame';
   const sub=scout?`Watch to unlock ${esc(q?q.name:'their')} report.`:half?'Grab a lemonade. The second half starts after this break.':'The block is waking up. Your game starts after this break.';
   return `<div class="adbreak ${scout?'reward':''}" role="dialog" aria-modal="true" aria-labelledby="ad-t"><span class="ad-label">Advertisement</span>
@@ -2652,7 +2658,7 @@ document.addEventListener('click',async e=>{
   if(act==='reset-no'){confirmReset=false;return render()}
   if(act==='reset-yes'){confirmReset=false;draftKey='';sel=null;me=realMe;return save(async()=>{await stateRef.delete();await db.doc('game/prev').delete()})}
   if(act==='resolve-now'){navOpen=false;return save(()=>srvAct('force',{},()=>doResolve(true)))}
-  if(act==='ad-done'){const a=adState;adState=null;clearInterval(adTick);if(a){if(a.kind==='scout'){markAd('scout-'+a.u);scoutOpen=a.u}else markAd(a.kind)}return render()}
+  if(act==='ad-done')return adFinish(true);
   if(act==='ad-cancel'){adState=null;clearInterval(adTick);return render()}
   if(act==='scout'){const u=el.dataset.u;if(adSeen('scout-'+u)||!adsOn()){scoutOpen=u;return render()}startAd('scout',{u});return render()}
   if(act==='scout-close'){scoutOpen=null;return render()}

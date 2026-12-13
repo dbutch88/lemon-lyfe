@@ -18,6 +18,31 @@ window.LL=(()=>{
   const isObj=o=>o&&typeof o==='object'&&!Array.isArray(o);
   function merge(a,b){const r=isObj(a)?{...a}:{};for(const k of Object.keys(b)){r[k]=isObj(b[k])&&isObj(r[k])?merge(r[k],b[k]):clone(b[k])}return r}
 
+
+  /* ---------- ads (phone app only; the website shows a placeholder) ----------
+     Google's test ad units for now. Swap ADS_IDS for the real AdMob units before launch. */
+  const ADS_IDS={inter:'ca-app-pub-3940256099942544/1033173712',reward:'ca-app-pub-3940256099942544/5224354917'},ADS_TEST=true;
+  const ads=(()=>{let ready=null,privacy=false;
+    const P=()=>{const C=window.Capacitor;if(!C||!C.isNativePlatform||!C.isNativePlatform())return null;return C.Plugins&&C.Plugins.AdMob||null};
+    function start(){if(ready)return ready;const A=P();ready=(async()=>{if(!A)return false;
+      try{let ci=await A.requestConsentInfo();if(ci.isConsentFormAvailable&&ci.status==='REQUIRED')ci=await A.showConsentForm();
+        privacy=ci.privacyOptionsRequirementStatus==='REQUIRED';if(!ci.canRequestAds)return false;
+        await A.initialize({maxAdContentRating:'Teen'});return true}catch(e){console.warn('ads',e);return false}})();return ready}
+    /* Wait for the first of these events (or a time limit, so a stuck ad can never trap the player). */
+    function once(A,evs,ms){const hs=[];return new Promise(res=>{let done=false;const fin=v=>{if(done)return;done=true;hs.forEach(h=>{try{h.remove()}catch(e){}});res(v)};
+      evs.forEach(([n,v])=>A.addListener(n,()=>fin(v)).then(h=>{if(done)h.remove();else hs.push(h)}));setTimeout(()=>fin('timeout'),ms)})}
+    async function show(kind){const A=P();if(!A||!await start())return{shown:false};
+      try{if(kind==='reward'){await A.prepareRewardVideoAd({adId:ADS_IDS.reward,isTesting:ADS_TEST});let got=false;
+          const h=await A.addListener('onRewardedVideoAdReward',()=>{got=true});
+          const end=once(A,[['onRewardedVideoAdDismissed','closed'],['onRewardedVideoAdFailedToShow','fail']],180000);
+          await A.showRewardVideoAd();const r=await end;try{h.remove()}catch(e){}return{shown:r!=='fail',rewarded:got}}
+        await A.prepareInterstitial({adId:ADS_IDS.inter,isTesting:ADS_TEST});
+        const end=once(A,[['interstitialAdDismissed','closed'],['interstitialAdFailedToShow','fail']],120000);
+        await A.showInterstitial();const r=await end;return{shown:r!=='fail'}}
+      catch(e){console.warn('ad',e);return{shown:false}}}
+    return{available:()=>!!P(),start,show,privacyNeeded:()=>privacy,
+      async privacyForm(){const A=P();if(A)try{await A.showPrivacyOptionsForm()}catch(e){}}}})();
+
   /* ---------- raw backends: path is relative to the game ---------- */
   async function firebaseRaw(){
     const cfg=window.LL_FIREBASE;if(!cfg)throw new Error('Firebase is not set up yet');
@@ -180,7 +205,7 @@ window.LL=(()=>{
             ${fav?`<div class="stfav">${G.av(fav[0],40)}<div><span class="small muted">Favourite boss</span><b>${esc((G.boss(fav[0])||{}).name||fav[0])}</b><span class="small muted">${fav[1]} game${fav[1]>1?'s':''}</span></div></div>`:''}
             ${stats.recent&&stats.recent.length?`<h3 class="sthead">Recent games</h3><ul class="strecent">${stats.recent.map(r=>`<li>${G.av(r.char,28)}<span class="${r.won?'ok':''}"><b>${r.won?'Won':ord(r.rank)+' of '+r.of}</b>${r.conceded?' · conceded':''}</span><span class="small muted">${r.mode==='lcs'?'Last Crew':G.len[r.len]||'Points'} · ${new Date(r.endedAt).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span></li>`).join('')}</ul>`:''}`}
           <h3 class="sthead">Sign-in</h3>${acctHTML(true)}
-          <p class="small muted acctlinks"><a href="https://beta.playlemonlyfe.com/privacy" target="_blank" rel="noopener">Privacy policy</a> · <a href="https://beta.playlemonlyfe.com/terms" target="_blank" rel="noopener">Terms of use</a> · <a href="https://beta.playlemonlyfe.com/support" target="_blank" rel="noopener">Support</a></p></div>`};
+          <p class="small muted acctlinks"><a href="https://beta.playlemonlyfe.com/privacy" target="_blank" rel="noopener">Privacy policy</a> · <a href="https://beta.playlemonlyfe.com/terms" target="_blank" rel="noopener">Terms of use</a> · <a href="https://beta.playlemonlyfe.com/support" target="_blank" rel="noopener">Support</a>${ads.privacyNeeded()?' · <a href="#" data-ll="acct-adprivacy">Ad privacy choices</a>':''}</p></div>`};
       draw();
       const onClick=async e=>{const b=e.target.closest('[data-ll]');if(!b||!app.contains(b))return;const a=b.dataset.ll;if(/^acct-/.test(a))return;
         if(a==='tt-menu'){page='menu';msg='';return draw()}
@@ -225,6 +250,7 @@ window.LL=(()=>{
   document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-ll^="acct-"]');if(!b||!acct)return;e.preventDefault();e.stopPropagation();const a=b.dataset.ll;
     if(a==='acct-in'){acctMsg='';const r=await acct.signIn();if(r&&r.msg)acctMsg=r.msg;acctRedraw();if(window.render)try{render()}catch(x){}}
     else if(a==='acct-out')acct.signOut();
+    else if(a==='acct-adprivacy')ads.privacyForm()
     else if(a==='acct-del'){acctDel=true;acctMsg='';acctRedraw()}
     else if(a==='acct-del-no'){acctDel=false;acctRedraw()}
     else if(a==='acct-del-yes'&&acctDel!=='busy'){acctDel='busy';acctRedraw();try{await acct.deleteAccount()}catch(x){acctDel=true;acctMsg="Couldn't delete your account. Check your connection and try again.";acctRedraw()}}},true);
@@ -330,5 +356,7 @@ window.LL=(()=>{
     if(app)app.innerHTML=`<div class="panel"><h2>Can't reach the game</h2><p class="muted">${esc(msg)}</p><p class="small muted">${esc(c)}</p></div>`}
   // Leave this game: forget it as the last game and go back to the start screen.
   const leave=()=>{try{localStorage.removeItem(LAST)}catch(e){}location.href=location.pathname+(MOCK?'?mock=1':'')};
-  return{connect,fail,inviteHTML,leave,code:()=>code,account:()=>acct,acctHTML,nick:()=>LL_NICK};
+  /* Ask for ad consent (EU/UK) soon after the app opens, not in the middle of a game. */
+  if(ads.available())setTimeout(()=>ads.start(),1500);
+  return{connect,fail,inviteHTML,leave,code:()=>code,account:()=>acct,acctHTML,nick:()=>LL_NICK,ads};
 })();

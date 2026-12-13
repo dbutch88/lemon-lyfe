@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f7d538"><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%3Crect%20x=%222%22%20y=%222%22%20width=%2260%22%20height=%2260%22%20rx=%2214%22%20fill=%22%23f7d538%22%20stroke=%22%232e2600%22%20stroke-width=%224%22/%3E%3Cg%20transform=%22translate%2832%2032%29%22%20stroke=%22%232e2600%22%20fill=%22none%22%3E%3Ccircle%20r=%2222%22%20fill=%22%23fff6c2%22%20stroke-width=%224%22/%3E%3Ccircle%20r=%2215%22%20stroke-width=%222.5%22/%3E%3Cpath%20d=%22M0-15V15M-15%200H15M-10.6-10.6L10.6%2010.6M10.6-10.6L-10.6%2010.6%22%20stroke-width=%222.5%22/%3E%3C/g%3E%3C/svg%3E"><style>[hidden]{display:none!important}body{margin:0}</style><script>(function(){var V='07cf314083cf';if(/[?&]mock/.test(location.search)||location.protocol==='file:')return;try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){t=(t||'').trim();if(!/^[0-9a-f]{12}$/.test(t)||t===V)return;var k='ll-vr-'+t;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');var u=new URL(location.href);u.searchParams.set('v',t);location.replace(u.href)}).catch(function(){})}catch(e){}})();</script></head><body><script>window.LL_FIREBASE={"apiKey": "AIzaSyCyjmT1vqkd5EIzEaMg9nGGhkQfFgoqtlQ", "authDomain": "lemon-lyfe.firebaseapp.com", "projectId": "lemon-lyfe", "storageBucket": "lemon-lyfe.firebasestorage.app", "messagingSenderId": "222128215268", "appId": "1:222128215268:web:7c50707bf24628bfc8c8f1"};</script><script>window.LL_SERVER=true;</script><script>/* Lemon Lyfe standalone backend: game codes + Firebase (Firestore, anonymous sign-in).
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f7d538"><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%3Crect%20x=%222%22%20y=%222%22%20width=%2260%22%20height=%2260%22%20rx=%2214%22%20fill=%22%23f7d538%22%20stroke=%22%232e2600%22%20stroke-width=%224%22/%3E%3Cg%20transform=%22translate%2832%2032%29%22%20stroke=%22%232e2600%22%20fill=%22none%22%3E%3Ccircle%20r=%2222%22%20fill=%22%23fff6c2%22%20stroke-width=%224%22/%3E%3Ccircle%20r=%2215%22%20stroke-width=%222.5%22/%3E%3Cpath%20d=%22M0-15V15M-15%200H15M-10.6-10.6L10.6%2010.6M10.6-10.6L-10.6%2010.6%22%20stroke-width=%222.5%22/%3E%3C/g%3E%3C/svg%3E"><style>[hidden]{display:none!important}body{margin:0}</style><script>(function(){var V='840bb26938d3';if(/[?&]mock/.test(location.search)||location.protocol==='file:')return;try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){t=(t||'').trim();if(!/^[0-9a-f]{12}$/.test(t)||t===V)return;var k='ll-vr-'+t;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');var u=new URL(location.href);u.searchParams.set('v',t);location.replace(u.href)}).catch(function(){})}catch(e){}})();</script></head><body><script>window.LL_FIREBASE={"apiKey": "AIzaSyCyjmT1vqkd5EIzEaMg9nGGhkQfFgoqtlQ", "authDomain": "lemon-lyfe.firebaseapp.com", "projectId": "lemon-lyfe", "storageBucket": "lemon-lyfe.firebasestorage.app", "messagingSenderId": "222128215268", "appId": "1:222128215268:web:7c50707bf24628bfc8c8f1"};</script><script>window.LL_SERVER=true;</script><script>/* Lemon Lyfe standalone backend: game codes + Firebase (Firestore, anonymous sign-in).
    Exposes the same small storage API the game used inside Claude:
    db.doc(path) -> {get,set,update(deep merge),delete,onSnapshot,acquire}
    db.collection(path) -> {where(f,'==',v)...get(), onSnapshot}
@@ -17,6 +17,31 @@ window.LL=(()=>{
   const clone=o=>o==null?o:JSON.parse(JSON.stringify(o));
   const isObj=o=>o&&typeof o==='object'&&!Array.isArray(o);
   function merge(a,b){const r=isObj(a)?{...a}:{};for(const k of Object.keys(b)){r[k]=isObj(b[k])&&isObj(r[k])?merge(r[k],b[k]):clone(b[k])}return r}
+
+
+  /* ---------- ads (phone app only; the website shows a placeholder) ----------
+     Google's test ad units for now. Swap ADS_IDS for the real AdMob units before launch. */
+  const ADS_IDS={inter:'ca-app-pub-3940256099942544/1033173712',reward:'ca-app-pub-3940256099942544/5224354917'},ADS_TEST=true;
+  const ads=(()=>{let ready=null,privacy=false;
+    const P=()=>{const C=window.Capacitor;if(!C||!C.isNativePlatform||!C.isNativePlatform())return null;return C.Plugins&&C.Plugins.AdMob||null};
+    function start(){if(ready)return ready;const A=P();ready=(async()=>{if(!A)return false;
+      try{let ci=await A.requestConsentInfo();if(ci.isConsentFormAvailable&&ci.status==='REQUIRED')ci=await A.showConsentForm();
+        privacy=ci.privacyOptionsRequirementStatus==='REQUIRED';if(!ci.canRequestAds)return false;
+        await A.initialize({maxAdContentRating:'Teen'});return true}catch(e){console.warn('ads',e);return false}})();return ready}
+    /* Wait for the first of these events (or a time limit, so a stuck ad can never trap the player). */
+    function once(A,evs,ms){const hs=[];return new Promise(res=>{let done=false;const fin=v=>{if(done)return;done=true;hs.forEach(h=>{try{h.remove()}catch(e){}});res(v)};
+      evs.forEach(([n,v])=>A.addListener(n,()=>fin(v)).then(h=>{if(done)h.remove();else hs.push(h)}));setTimeout(()=>fin('timeout'),ms)})}
+    async function show(kind){const A=P();if(!A||!await start())return{shown:false};
+      try{if(kind==='reward'){await A.prepareRewardVideoAd({adId:ADS_IDS.reward,isTesting:ADS_TEST});let got=false;
+          const h=await A.addListener('onRewardedVideoAdReward',()=>{got=true});
+          const end=once(A,[['onRewardedVideoAdDismissed','closed'],['onRewardedVideoAdFailedToShow','fail']],180000);
+          await A.showRewardVideoAd();const r=await end;try{h.remove()}catch(e){}return{shown:r!=='fail',rewarded:got}}
+        await A.prepareInterstitial({adId:ADS_IDS.inter,isTesting:ADS_TEST});
+        const end=once(A,[['interstitialAdDismissed','closed'],['interstitialAdFailedToShow','fail']],120000);
+        await A.showInterstitial();const r=await end;return{shown:r!=='fail'}}
+      catch(e){console.warn('ad',e);return{shown:false}}}
+    return{available:()=>!!P(),start,show,privacyNeeded:()=>privacy,
+      async privacyForm(){const A=P();if(A)try{await A.showPrivacyOptionsForm()}catch(e){}}}})();
 
   /* ---------- raw backends: path is relative to the game ---------- */
   async function firebaseRaw(){
@@ -180,7 +205,7 @@ window.LL=(()=>{
             ${fav?`<div class="stfav">${G.av(fav[0],40)}<div><span class="small muted">Favourite boss</span><b>${esc((G.boss(fav[0])||{}).name||fav[0])}</b><span class="small muted">${fav[1]} game${fav[1]>1?'s':''}</span></div></div>`:''}
             ${stats.recent&&stats.recent.length?`<h3 class="sthead">Recent games</h3><ul class="strecent">${stats.recent.map(r=>`<li>${G.av(r.char,28)}<span class="${r.won?'ok':''}"><b>${r.won?'Won':ord(r.rank)+' of '+r.of}</b>${r.conceded?' · conceded':''}</span><span class="small muted">${r.mode==='lcs'?'Last Crew':G.len[r.len]||'Points'} · ${new Date(r.endedAt).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span></li>`).join('')}</ul>`:''}`}
           <h3 class="sthead">Sign-in</h3>${acctHTML(true)}
-          <p class="small muted acctlinks"><a href="https://beta.playlemonlyfe.com/privacy" target="_blank" rel="noopener">Privacy policy</a> · <a href="https://beta.playlemonlyfe.com/terms" target="_blank" rel="noopener">Terms of use</a> · <a href="https://beta.playlemonlyfe.com/support" target="_blank" rel="noopener">Support</a></p></div>`};
+          <p class="small muted acctlinks"><a href="https://beta.playlemonlyfe.com/privacy" target="_blank" rel="noopener">Privacy policy</a> · <a href="https://beta.playlemonlyfe.com/terms" target="_blank" rel="noopener">Terms of use</a> · <a href="https://beta.playlemonlyfe.com/support" target="_blank" rel="noopener">Support</a>${ads.privacyNeeded()?' · <a href="#" data-ll="acct-adprivacy">Ad privacy choices</a>':''}</p></div>`};
       draw();
       const onClick=async e=>{const b=e.target.closest('[data-ll]');if(!b||!app.contains(b))return;const a=b.dataset.ll;if(/^acct-/.test(a))return;
         if(a==='tt-menu'){page='menu';msg='';return draw()}
@@ -225,6 +250,7 @@ window.LL=(()=>{
   document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-ll^="acct-"]');if(!b||!acct)return;e.preventDefault();e.stopPropagation();const a=b.dataset.ll;
     if(a==='acct-in'){acctMsg='';const r=await acct.signIn();if(r&&r.msg)acctMsg=r.msg;acctRedraw();if(window.render)try{render()}catch(x){}}
     else if(a==='acct-out')acct.signOut();
+    else if(a==='acct-adprivacy')ads.privacyForm()
     else if(a==='acct-del'){acctDel=true;acctMsg='';acctRedraw()}
     else if(a==='acct-del-no'){acctDel=false;acctRedraw()}
     else if(a==='acct-del-yes'&&acctDel!=='busy'){acctDel='busy';acctRedraw();try{await acct.deleteAccount()}catch(x){acctDel=true;acctMsg="Couldn't delete your account. Check your connection and try again.";acctRedraw()}}},true);
@@ -330,7 +356,9 @@ window.LL=(()=>{
     if(app)app.innerHTML=`<div class="panel"><h2>Can't reach the game</h2><p class="muted">${esc(msg)}</p><p class="small muted">${esc(c)}</p></div>`}
   // Leave this game: forget it as the last game and go back to the start screen.
   const leave=()=>{try{localStorage.removeItem(LAST)}catch(e){}location.href=location.pathname+(MOCK?'?mock=1':'')};
-  return{connect,fail,inviteHTML,leave,code:()=>code,account:()=>acct,acctHTML,nick:()=>LL_NICK};
+  /* Ask for ad consent (EU/UK) soon after the app opens, not in the middle of a game. */
+  if(ads.available())setTimeout(()=>ads.start(),1500);
+  return{connect,fail,inviteHTML,leave,code:()=>code,account:()=>acct,acctHTML,nick:()=>LL_NICK,ads};
 })();
 </script><title>Lemon Lyfe</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -1761,10 +1789,16 @@ function adGate(){if(TUT||!st||!adsOn()||!me)return'';
   if((st.status==='setup'||st.status==='active')&&!adSeen('pre')){startAd('pre');return adScreen()}
   const hk=halfKey();if(hk&&!adSeen(hk)&&nightPending()&&!replay){startAd(hk);return adScreen()}
   return''}
+/* In the phone app a real AdMob ad plays over this screen; when it closes, the break ends by itself. */
+const nativeAds=()=>!!(window.LL&&LL.ads&&LL.ads.available());
+function adFinish(ok){const a=adState;adState=null;clearInterval(adTick);if(a&&ok){if(a.kind==='scout'){markAd('scout-'+a.u);scoutOpen=a.u}else markAd(a.kind)}render()}
 function startAd(kind,extra){adState=Object.assign({kind,at:Date.now()},extra||{});clearInterval(adTick);
+  if(nativeAds()){adState.native=true;const mine=adState;LL.ads.show(kind==='scout'?'reward':'inter').then(r=>{if(adState!==mine)return;
+    if(kind==='scout'){if(r.rewarded||!r.shown)return adFinish(true);adFinish(false)}else adFinish(true)});return}
   adTick=setInterval(()=>{if(!adState){clearInterval(adTick);return}const left=Math.max(0,(adState.kind==='scout'?AD_REWARD:AD_SKIP)-Math.floor((Date.now()-adState.at)/1000)),c=document.getElementById('adcount'),r=document.getElementById('adring');
     if(c)c.textContent=left;if(r)r.style.setProperty('--p',Math.min(1,(Date.now()-adState.at)/1000/(adState.kind==='scout'?AD_REWARD:AD_SKIP)));if(left===0&&!adState.ready){adState.ready=true;clearInterval(adTick);render()}},200)}
-function adScreen(){const a=adState,scout=a.kind==='scout',half=a.kind.startsWith('half'),q=scout?st.players[a.u]:null;
+function adScreen(){if(adState&&adState.native){const k=adState.kind;return `<div class="adbreak" role="dialog" aria-modal="true" aria-labelledby="ad-t"><div class="ad-slot"><div class="ad-ph"><b>${k==='scout'?'🔍 Loading your scouting report…':k.startsWith('half')?'🍋 Halftime at the lemonade stand':'🏁 The block is waking up…'}</b><small>A short ad plays first.</small></div></div>${k==='scout'?'<button class="linkbtn ad-cancel" data-act="ad-cancel">No thanks</button>':''}</div>`}
+  const a=adState,scout=a.kind==='scout',half=a.kind.startsWith('half'),q=scout?st.players[a.u]:null;
   const title=scout?'Scouting report':half?'Halftime at the lemonade stand':'Pregame';
   const sub=scout?`Watch to unlock ${esc(q?q.name:'their')} report.`:half?'Grab a lemonade. The second half starts after this break.':'The block is waking up. Your game starts after this break.';
   return `<div class="adbreak ${scout?'reward':''}" role="dialog" aria-modal="true" aria-labelledby="ad-t"><span class="ad-label">Advertisement</span>
@@ -2986,7 +3020,7 @@ document.addEventListener('click',async e=>{
   if(act==='reset-no'){confirmReset=false;return render()}
   if(act==='reset-yes'){confirmReset=false;draftKey='';sel=null;me=realMe;return save(async()=>{await stateRef.delete();await db.doc('game/prev').delete()})}
   if(act==='resolve-now'){navOpen=false;return save(()=>srvAct('force',{},()=>doResolve(true)))}
-  if(act==='ad-done'){const a=adState;adState=null;clearInterval(adTick);if(a){if(a.kind==='scout'){markAd('scout-'+a.u);scoutOpen=a.u}else markAd(a.kind)}return render()}
+  if(act==='ad-done')return adFinish(true);
   if(act==='ad-cancel'){adState=null;clearInterval(adTick);return render()}
   if(act==='scout'){const u=el.dataset.u;if(adSeen('scout-'+u)||!adsOn()){scoutOpen=u;return render()}startAd('scout',{u});return render()}
   if(act==='scout-close'){scoutOpen=null;return render()}
