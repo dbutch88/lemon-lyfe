@@ -25,9 +25,12 @@ window.LL=(()=>{
   const ads=(()=>{let ready=null,privacy=false,lastErr='';const note=(w,e)=>{lastErr=w+': '+String(e&&(e.message||e.code)||e).slice(0,140);console.warn('ads',lastErr)};
     const P=()=>{const C=window.Capacitor;if(!C||!C.isNativePlatform||!C.isNativePlatform())return null;return C.Plugins&&C.Plugins.AdMob||null};
     function start(){if(ready)return ready;const A=P();ready=(async()=>{if(!A)return false;
+      /* Ask about consent first (EU/UK). If Google's consent service can't answer (it often can't for test IDs),
+         carry on: outside the EU/UK no consent form is needed. */
       try{let ci=await A.requestConsentInfo();if(ci.isConsentFormAvailable&&ci.status==='REQUIRED')ci=await A.showConsentForm();
-        privacy=ci.privacyOptionsRequirementStatus==='REQUIRED';if(!ci.canRequestAds){note('consent','ads not allowed yet');return false}
-        await A.initialize({maxAdContentRating:'Teen'});return true}catch(e){note('start',e);return false}})();return ready}
+        privacy=ci.privacyOptionsRequirementStatus==='REQUIRED';if(!ci.canRequestAds){note('consent','ads not allowed yet');return false}}
+      catch(e){note('consent check',e)}
+      try{await A.initialize({maxAdContentRating:'Teen'});return true}catch(e){note('start',e);return false}})();return ready}
     /* Wait for the first of these events (or a time limit, so a stuck ad can never trap the player). */
     function once(A,evs,ms){const hs=[];return new Promise(res=>{let done=false;const fin=v=>{if(done)return;done=true;hs.forEach(h=>{try{h.remove()}catch(e){}});res(v)};
       evs.forEach(([n,v])=>Promise.resolve(A.addListener(n,()=>fin(v))).then(h=>{if(done)h.remove();else hs.push(h)}));setTimeout(()=>fin('timeout'),ms)})}

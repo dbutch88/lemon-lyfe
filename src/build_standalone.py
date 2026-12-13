@@ -29,7 +29,8 @@ rep("app.innerHTML=html+(tab==='rules'?`<div class=\"row\"><button class=\"btn\"
     "app.innerHTML=html+(tab==='rules'?`<div class=\"row\"><button class=\"btn\" data-act=\"tab\" data-tab=\"board\">← Back to the lobby</button></div>`+rulesView():lobbyView());return}")
 # ---- placeholder ad breaks off by default for friend testing (?ads=1 turns them on) ----
 rep("adsOn=()=>{try{return localStorage.getItem('sc-ads')!=='0'}catch(e){return true}};",
-    "adsOn=()=>{if(/[?&]ads=1/.test(location.search))return true;try{return localStorage.getItem('sc-ads')==='1'}catch(e){return false}};")
+    # Website: ad breaks off unless switched on (?ads=1 or Test controls). Phone app: real ads on unless switched off.
+    "adsOn=()=>{if(/[?&]ads=1/.test(location.search))return true;const app=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());try{const v=localStorage.getItem('sc-ads');return app?v!=='0':v==='1'}catch(e){return app}};")
 
 opts = {}
 try:
