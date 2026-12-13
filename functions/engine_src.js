@@ -364,7 +364,7 @@ function botOrders(s,u){
   if(!mine.length)return null;
   if(s.tut&&s.status!=='setup')return null;
   if(s.status==='setup'){const place={};let left=START_SOLDIERS;
-    if(style==='brawler'||style==='hustler'){const best=mine.slice().sort((a,b)=>nbr(s,u,b)-nbr(s,u,a))[0];const n=style==='brawler'?12:8;place[best]=n;left-=n}
+    if(style==='brawler'||style==='hustler'){const best=mine.slice().sort((a,b)=>nbr(s,u,b)-nbr(s,u,a))[0];const n=style==='brawler'?8:6;place[best]=n;left-=n}
     const w=mine.map(i=>1+2*nbr(s,u,i)+(style==='turtle'?1:0));
     while(left>0){const tot=w.reduce((a,b)=>a+b,0);let r=rng()*tot,k=0;while(k<w.length-1&&r>w[k]){r-=w[k];k++}place[mine[k]]=(place[mine[k]]||0)+1;left--}
     return{place,bot:true}}
@@ -385,14 +385,17 @@ function botOrders(s,u){
   const reserve=P.hoard&&late?0:P.reserve;
   // adapt: a stack bigger than the vehicle carries is wasted, and a leader with better gear can't be beaten without catching up
   const myMax=Math.max(0,...mine.map(i=>s.corners[i].s)),LP=s.players[leader]||p,outgun=leader!==u&&(LP.weapon>p.weapon||LP.rep>p.rep);
-  let prio=P.prio;if(myMax>TIERS.whip[p.whip].cap+3)prio=['whip',...prio.filter(c=>c!=='whip')];if(outgun&&(chase||late))prio=['weapon',...prio.filter(c=>c!=='weapon')];
+  let prio=P.prio;if(myMax>TIERS.whip[p.whip].cap+1)prio=['whip',...prio.filter(c=>c!=='whip')];if(outgun&&(chase||late))prio=['weapon',...prio.filter(c=>c!=='weapon')];
   for(const cat of prio){const t=TIERS[cat][p[cat]+o.buy[cat]+1];if(t&&cash-upCost(s,t)>=reserve&&!(cat==='rep'&&s.day<4&&p.rep>=0)){cash-=upCost(s,t);o.buy[cat]++}}
   if(p.rep<0&&cash>=60){o.buy.rep=Math.max(o.buy.rep,1);cash-=upCost(s,TIERS.rep[p.rep+1])}
   const saving=P.prio.some(cat=>TIERS[cat][p[cat]+o.buy[cat]+1]&&!(cat==='rep'&&s.day<4)),rc=recruitCost(s);
   o.buy.soldiers=recAfford(s,u,Math.floor(cash*(P.hoard?(late?1:P.save):saving&&!o.loan?(late?.6:P.save):1)));
   const byS=mine.slice().sort((a,b)=>s.corners[b].s-s.corners[a].s);
   const useCap=TIERS.whip[p.whip+o.buy.whip].cap,useful=byS.find(i=>s.corners[i].s<useCap+4);
-  o.recruitsTo=style==='turtle'&&s.day%2?byS[byS.length-1]:useful!=null?useful:byS[byS.length-1];
+  // Recruits go where they can be used: top up corners to what one vehicle carries (plus the one who stays home),
+  // favouring corners that anchor an intersection, instead of piling everything on one corner.
+  const ready=useCap+1,under=mine.filter(i=>s.corners[i].s<ready).sort((a,b)=>(nbr(s,u,b)-nbr(s,u,a))||(s.corners[b].s-s.corners[a].s));
+  o.recruitsTo=style==='turtle'&&s.day%2?byS[byS.length-1]:under.length?under[0]:byS[byS.length-1];
   const avail={};mine.forEach(i=>avail[i]=s.corners[i].s);avail[o.recruitsTo]+=o.buy.soldiers;
   // dirty tricks when flush
   if(lvl!=='easy'&&cash>120&&rng()<(lvl==='hard'?.5:.3)){const its=[...Array(s.rows*s.cols).keys()],own=it=>[0,1,2,3].filter(q=>s.corners[it*4+q].o===u).length,lead=it=>[0,1,2,3].filter(q=>s.corners[it*4+q].o===focus).length;
@@ -419,13 +422,13 @@ function botOrders(s,u){
     if(sleepy||pr<(lvl==='easy'?.35:.12))continue;const loss=c.s*(1-pr)/pr,need=Math.ceil((loss+1.5+.7*Math.sqrt(c.s/pr))*(lvl==='easy'?1.25:1));
     cands.push({i,empty:false,need,loss,score:value*aggr*2-loss*.3})}
   cands.sort((a,b)=>b.score-a.score);
-  const rAt=n=>style==='brawler'?0:style==='turtle'?Math.max(1,Math.floor(n/3)):Math.max(1,Math.floor(n/4));let nT=0,nR=0,combo=false;const lim=WHIP_ATK[p.whip+o.buy.whip]||2;
+  const rAt=n=>style==='brawler'?0:style==='turtle'?Math.max(1,Math.floor(n/3)):Math.max(1,Math.floor(n/4));let nT=0,nR=0,combo=0;const lim=WHIP_ATK[p.whip+o.buy.whip]||2;
   for(const t of cands){if(nT>=maxAtk||o.attacks.length>=atkLimit(s))break;if(t.score<=0)break;
     const srcs=mine.slice().sort((a,b)=>avail[b]-avail[a]),src=srcs[0],can=Math.min(cap,avail[src]-1);if(can<1)break;
     if(t.empty){if(nR>=lim)continue;nR++;const n=Math.min(can,2);o.attacks.push({from:src,to:t.i,n,retreatAt:0});avail[src]-=n;nT++;continue}
     if(t.need<=can){if(nR>=lim)continue;nR++;const n=Math.min(can,Math.ceil(t.need*1.15));o.attacks.push({from:src,to:t.i,n,retreatAt:rAt(n)});avail[src]-=n;nT++;continue}
     // too big for one vehicle: late in the game, gang up on a runaway leader from several corners at once (once a turn, not on Easy)
-    if(lvl==='easy'||!late||!chase||combo||leader===u||s.corners[t.i].o!==focus)continue;combo=true;
+    if(combo>=(late?2:1)||(lvl==='easy'&&!late))continue;combo++;
     let left=Math.ceil(t.need*1.15);const parts=[];
     for(const si of srcs){if(left<=0||o.attacks.length+parts.length>=atkLimit(s)||nR+parts.length>=lim)break;const k=Math.min(cap,avail[si]-1,left);if(k>=2){parts.push([si,k]);left-=k}}
     if(left>0||parts.length>4)continue;
@@ -433,6 +436,7 @@ function botOrders(s,u){
   const after=mine.slice().sort((a,b)=>avail[b]-avail[a]);
   if(after.length>1){const from=after[0],to=after[after.length-1];
     if(style==='turtle'&&!late&&!full){const n=Math.floor((avail[from]-avail[to])/2);if(n>0)o.move={from,to,n}}
+    else if(avail[from]>cap+2&&avail[to]<cap)o.move={from,to,n:Math.min(avail[from]-cap-1,cap+1-avail[to])}
     else if(avail[from]>6&&avail[to]<2)o.move={from,to,n:2}}
   return o}
 
@@ -686,10 +690,16 @@ function adGate(){if(TUT||!st||!adsOn()||!me)return'';
   if((st.status==='setup'||st.status==='active')&&!adSeen('pre')){startAd('pre');return adScreen()}
   const hk=halfKey();if(hk&&!adSeen(hk)&&nightPending()&&!replay){startAd(hk);return adScreen()}
   return''}
+/* In the phone app a real AdMob ad plays over this screen; when it closes, the break ends by itself. */
+const nativeAds=()=>!!(window.LL&&LL.ads&&LL.ads.available());
+function adFinish(ok){const a=adState;adState=null;clearInterval(adTick);if(a&&ok){if(a.kind==='scout'){markAd('scout-'+a.u);scoutOpen=a.u}else markAd(a.kind)}render()}
 function startAd(kind,extra){adState=Object.assign({kind,at:Date.now()},extra||{});clearInterval(adTick);
+  if(nativeAds()){adState.native=true;const mine=adState;LL.ads.show(kind==='scout'?'reward':'inter').then(r=>{if(adState!==mine)return;
+    if(kind==='scout'){if(r.rewarded||!r.shown)return adFinish(true);adFinish(false)}else adFinish(true)});return}
   adTick=setInterval(()=>{if(!adState){clearInterval(adTick);return}const left=Math.max(0,(adState.kind==='scout'?AD_REWARD:AD_SKIP)-Math.floor((Date.now()-adState.at)/1000)),c=document.getElementById('adcount'),r=document.getElementById('adring');
     if(c)c.textContent=left;if(r)r.style.setProperty('--p',Math.min(1,(Date.now()-adState.at)/1000/(adState.kind==='scout'?AD_REWARD:AD_SKIP)));if(left===0&&!adState.ready){adState.ready=true;clearInterval(adTick);render()}},200)}
-function adScreen(){const a=adState,scout=a.kind==='scout',half=a.kind.startsWith('half'),q=scout?st.players[a.u]:null;
+function adScreen(){if(adState&&adState.native){const k=adState.kind;return `<div class="adbreak" role="dialog" aria-modal="true" aria-labelledby="ad-t"><div class="ad-slot"><div class="ad-ph"><b>${k==='scout'?'🔍 Loading your scouting report…':k.startsWith('half')?'🍋 Halftime at the lemonade stand':'🏁 The block is waking up…'}</b><small>A short ad plays first.</small></div></div>${k==='scout'?'<button class="linkbtn ad-cancel" data-act="ad-cancel">No thanks</button>':''}</div>`}
+  const a=adState,scout=a.kind==='scout',half=a.kind.startsWith('half'),q=scout?st.players[a.u]:null;
   const title=scout?'Scouting report':half?'Halftime at the lemonade stand':'Pregame';
   const sub=scout?`Watch to unlock ${esc(q?q.name:'their')} report.`:half?'Grab a lemonade. The second half starts after this break.':'The block is waking up. Your game starts after this break.';
   return `<div class="adbreak ${scout?'reward':''}" role="dialog" aria-modal="true" aria-labelledby="ad-t"><span class="ad-label">Advertisement</span>
@@ -1911,7 +1921,7 @@ document.addEventListener('click',async e=>{
   if(act==='reset-no'){confirmReset=false;return render()}
   if(act==='reset-yes'){confirmReset=false;draftKey='';sel=null;me=realMe;return save(async()=>{await stateRef.delete();await db.doc('game/prev').delete()})}
   if(act==='resolve-now'){navOpen=false;return save(()=>srvAct('force',{},()=>doResolve(true)))}
-  if(act==='ad-done'){const a=adState;adState=null;clearInterval(adTick);if(a){if(a.kind==='scout'){markAd('scout-'+a.u);scoutOpen=a.u}else markAd(a.kind)}return render()}
+  if(act==='ad-done')return adFinish(true);
   if(act==='ad-cancel'){adState=null;clearInterval(adTick);return render()}
   if(act==='scout'){const u=el.dataset.u;if(adSeen('scout-'+u)||!adsOn()){scoutOpen=u;return render()}startAd('scout',{u});return render()}
   if(act==='scout-close'){scoutOpen=null;return render()}
