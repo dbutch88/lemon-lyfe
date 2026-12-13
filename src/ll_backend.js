@@ -11,6 +11,8 @@ window.LL=(()=>{
   const ALPH='ABCDEFGHJKMNPQRSTUVWXYZ23456789',clean=s=>(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);
   let code=clean(qs.get('g')),raw=null,uid=null,acct=null;
   const LAST='ll-last-game';
+  /* The native sign-in plugin, only inside the phone app (Capacitor). */
+  const nativeAuth=()=>{const C=window.Capacitor;if(!C||!C.isNativePlatform||!C.isNativePlatform())return null;try{return C.Plugins&&C.Plugins.FirebaseAuthentication||C.registerPlugin('FirebaseAuthentication')}catch(e){return null}};
   const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
   const clone=o=>o==null?o:JSON.parse(JSON.stringify(o));
   const isObj=o=>o&&typeof o==='object'&&!Array.isArray(o);
@@ -29,25 +31,30 @@ window.LL=(()=>{
     const who=()=>{const u=auth.currentUser,g=u&&u.providerData.find(x=>x.providerId==='google.com');return g?{signedIn:true,name:g.displayName||u.displayName||'',email:g.email||u.email||''}:{signedIn:false}};
     acct={
       info:who,
-      async signIn(){const prov=new Au.GoogleAuthProvider();prov.setCustomParameters({prompt:'select_account'});
-        try{await Au.linkWithPopup(auth.currentUser,prov);await auth.currentUser.reload();return{ok:true}}
-        catch(e){const c=e&&e.code||'';
+      /* In the Android/iPhone app, pop-ups don't work: the phone's own Google account picker gives us a token instead. */
+      async signIn(){const N=nativeAuth();let cred=null;
+        try{if(N){const r=await N.signInWithGoogle({skipNativeAuth:true});const t=r&&r.credential&&r.credential.idToken;if(!t)return{ok:false,msg:'Sign-in didn\'t work. Try again.'};
+              cred=Au.GoogleAuthProvider.credential(t);await Au.linkWithCredential(auth.currentUser,cred)}
+            else{const prov=new Au.GoogleAuthProvider();prov.setCustomParameters({prompt:'select_account'});await Au.linkWithPopup(auth.currentUser,prov)}
+            await auth.currentUser.reload();return{ok:true}}
+        catch(e){const c=e&&e.code||'',m=String(e&&e.message||'');
           if(c==='auth/credential-already-in-use'||c==='auth/email-already-in-use'){
-            const cred=Au.GoogleAuthProvider.credentialFromError(e);if(!cred)return{ok:false,msg:'That Google account is already in use. Try again.'};
+            cred=Au.GoogleAuthProvider.credentialFromError(e)||cred;if(!cred)return{ok:false,msg:'That Google account is already in use. Try again.'};
             if(!confirm("This Google account already has Lemon Lyfe games. Switch to it?\n\nGames you've played as a guest on this device won't come with you."))return{ok:false};
             await Au.signInWithCredential(auth,cred);try{localStorage.removeItem(LAST)}catch(x){}location.href=location.pathname;return{ok:true}}
-          if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request')return{ok:false};
+          if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request'||/cancel/i.test(m))return{ok:false};
           if(c==='auth/popup-blocked')return{ok:false,msg:'Your browser blocked the sign-in window. Allow pop-ups for this site and try again.'};
           if(c==='auth/unauthorized-domain'||c==='auth/operation-not-allowed')return{ok:false,msg:'Google sign-in isn\'t switched on for this site yet.'};
+          if(N&&/no credential/i.test(m))return{ok:false,msg:'Add a Google account to this phone first (Settings > Accounts), then try again.'};
           return{ok:false,msg:'Sign-in didn\'t work. Check your connection and try again.'}}},
       /* Delete my account: the server removes the player from every game, deletes their data and the account. */
       async deleteAccount(){const Fn=await import(FB+'firebase-functions.js');
         await Fn.httpsCallable(Fn.getFunctions(appRef.app,'northamerica-northeast1'),'deleteAccount')();
-        try{await Au.signOut(auth)}catch(x){}
+        try{await Au.signOut(auth)}catch(x){}try{const N=nativeAuth();if(N)await N.signOut()}catch(x){}
         try{Object.keys(localStorage).filter(k=>/^(ll-|sc-|llmock)/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(x){}
         location.href=location.pathname+'?deleted=1'},
       async signOut(){if(!confirm('Sign out? Your games stay with your Google account. Sign in again to get them back.'))return;
-        await Au.signOut(auth);try{localStorage.removeItem(LAST);localStorage.removeItem(ACC)}catch(x){}location.href=location.pathname}};
+        await Au.signOut(auth);try{const N=nativeAuth();if(N)await N.signOut()}catch(x){}try{localStorage.removeItem(LAST);localStorage.removeItem(ACC)}catch(x){}location.href=location.pathname}};
     const fs=F.getFirestore(app);
     const ref=p=>F.doc(fs,'games',code,...p.split('/')),col=p=>F.collection(fs,'games',code,...p.split('/'));
     const val=s=>s.exists()?JSON.parse(s.data().j):null,wrap=o=>{const d={j:JSON.stringify(o),t:Date.now()};if(o&&o.gameId&&typeof o.status==='string'){d.s=o.status;d.h=o.hostId||'';d.c={};const ps=new Set();for(const k in o.players||{}){ps.add(k);if(o.players[k]&&o.players[k].ctrl){d.c[k]=o.players[k].ctrl;ps.add(o.players[k].ctrl)}}d.p=[...ps];d.lst=(o.status==='lobby'&&o.pub!==false&&Object.keys(o.players||{}).length<(o.seats||6))?1:0}return d};  /* s = game status, h = host, c = test crews and who runs them: the database rules check these */

@@ -25,6 +25,13 @@ android {
     }
     // The upload key lives only in GitHub's secret settings (and DB's backup); builds read it from there.
     signingConfigs {
+        // A fixed debug key (not secret) so test builds always have the same fingerprint, which Firebase sign-in needs.
+        debug {
+            storeFile file('debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
         release {
             if (System.getenv("LL_KEYSTORE_PATH")) {
                 storeFile file(System.getenv("LL_KEYSTORE_PATH"))
@@ -35,6 +42,9 @@ android {
         }
     }
     buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+        }
         release {
             if (System.getenv("LL_KEYSTORE_PATH")) signingConfig signingConfigs.release
             minifyEnabled true

@@ -2,5 +2,15 @@
   "appId": "com.playlemonlyfe.game",
   "appName": "Lemon Lyfe",
   "webDir": "www",
-  "android": { "backgroundColor": "#f1f5ea" }
+  "android": {
+    "backgroundColor": "#f1f5ea"
+  },
+  "plugins": {
+    "FirebaseAuthentication": {
+      "skipNativeAuth": true,
+      "providers": [
+        "google.com"
+      ]
+    }
+  }
 }
