@@ -19,3 +19,6 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# The sign-in plugin can also do Facebook login; we only use Google, so the Facebook SDK is left out on purpose.
+-dontwarn com.facebook.**
