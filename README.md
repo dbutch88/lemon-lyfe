@@ -2,7 +2,7 @@
 
 Kid crews, lemonade stands and turf wars. A multiplayer, phone-first strategy game.
 
-**Play:** https://dbutch88.github.io/lemon-lyfe/
+**Play:** https://beta.playlemonlyfe.com
 
 - `index.html` is the whole game (built file; don't edit by hand).
 - `src/sugar-corners.html` is the game source, `src/ll_backend.js` connects it to Firebase.
@@ -28,7 +28,7 @@ The site only hands nights to the server when `src/site_options.json` has `"serv
 2. Paste:
 
 ```
-git clone https://github.com/dbutch88/lemon-lyfe.git && cd lemon-lyfe
+git clone https://github.com/playlemonlyfe/lemon-lyfe.git && cd lemon-lyfe
 (cd functions && npm ci)
 firebase login --no-localhost
 firebase deploy --only functions,firestore:indexes --project lemon-lyfe
