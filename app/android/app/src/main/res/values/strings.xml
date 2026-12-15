@@ -5,5 +5,5 @@
     <string name="package_name">com.playlemonlyfe.game</string>
     <string name="custom_url_scheme">com.playlemonlyfe.game</string>
     <!-- Google's sample AdMob app ID for testing. Swap for the real one from AdMob before launch. -->
-    <string name="admob_app_id">ca-app-pub-3940256099942544~3347511713</string>
+    <string name="admob_app_id">ca-app-pub-7758049487287416~2441963839</string>
 </resources>

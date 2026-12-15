@@ -20,8 +20,9 @@ window.LL=(()=>{
 
 
   /* ---------- ads (phone app only; the website shows a placeholder) ----------
-     Google's test ad units for now. Swap ADS_IDS for the real AdMob units before launch. */
-  const ADS_IDS={inter:'ca-app-pub-3940256099942544/1033173712',reward:'ca-app-pub-3940256099942544/5224354917'},ADS_TEST=true;
+     Real AdMob units (account admin@playlemonlyfe.com): halftime interstitial and Scout rewarded video.
+     ADS_TEST=true shows Google's test ads in their place (until launch). Before switching it off, register your phone as a test device in AdMob. */
+  const ADS_IDS={inter:'ca-app-pub-7758049487287416/4534463066',reward:'ca-app-pub-7758049487287416/3563473819'},ADS_TEST=true;
   const ads=(()=>{let ready=null,privacy=false,lastErr='';const note=(w,e)=>{lastErr=w+': '+String(e&&(e.message||e.code)||e).slice(0,140);console.warn('ads',lastErr)};
     const P=()=>{const C=window.Capacitor;if(!C||!C.isNativePlatform||!C.isNativePlatform())return null;return C.Plugins&&C.Plugins.AdMob||null};
     function start(){if(ready)return ready;const A=P();ready=(async()=>{if(!A)return false;
