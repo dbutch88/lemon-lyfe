@@ -19,11 +19,11 @@ def page(slug, title, desc, body):
 <body><header><a href="/">🍋 Lemon Lyfe</a></header><main>{body}
 <nav class="foot"><a href="/">Play Lemon Lyfe</a><a href="/privacy">Privacy policy</a><a href="/terms">Terms of use</a><a href="/support">Support</a><a href="/delete-account">Delete your account</a></nav></main></body></html>"""
 
-EFF = "December 12, 2026"
+EFF = "December 15, 2026"
 MAIL = '<a href="mailto:support@playlemonlyfe.com">support@playlemonlyfe.com</a>'
 
 privacy = f"""<h1>Privacy policy</h1><p class="meta">Effective {EFF}</p>
-<p>Lemon Lyfe is a game made by Derek Butcher in Ontario, Canada ("we", "us"). This policy explains what information the Lemon Lyfe app and website (beta.playlemonlyfe.com) collect, why, and the choices you have. Questions: {MAIL}.</p>
+<p>Lemon Lyfe ("we", "us") is a game made in Canada. This policy explains what information the Lemon Lyfe app and website (beta.playlemonlyfe.com) collect, why, and the choices you have. Questions: {MAIL}.</p>
 
 <h2>What we collect</h2>
 <table><tr><th>Information</th><th>When</th><th>Why</th></tr>
@@ -31,7 +31,6 @@ privacy = f"""<h1>Privacy policy</h1><p class="meta">Effective {EFF}</p>
 <tr><td>Your name and email address from Google</td><td>Only if you choose "Sign in with Google"</td><td>So you can get your games back on another device.</td></tr>
 <tr><td>Your nickname</td><td>Only if you set one</td><td>To show other players who you are in lobbies and game lists.</td></tr>
 <tr><td>Gameplay</td><td>While you play</td><td>Your crew, moves, game settings, results and lifetime stats, so the game works and your stats show in My Account.</td></tr>
-<tr><td>Access code</td><td>During the beta, when you enter one</td><td>To limit the beta to invited players.</td></tr>
 <tr><td>Crash and diagnostic reports</td><td>If the app crashes (once crash reporting is added)</td><td>To find and fix bugs. These don't include your name or email.</td></tr>
 <tr><td>Advertising ID</td><td>When ads are shown (once ads are added)</td><td>Used by Google AdMob to show ads, measure them and prevent fraud.</td></tr></table>
 <p>We don't collect your location, contacts, photos, messages or payment details. There are no purchases in the game.</p>
@@ -64,7 +63,7 @@ privacy = f"""<h1>Privacy policy</h1><p class="meta">Effective {EFF}</p>
 <p>If this policy changes, we'll update the date at the top and, for important changes, tell players in the game.</p>"""
 
 terms = f"""<h1>Terms of use</h1><p class="meta">Effective {EFF}</p>
-<p>These terms apply when you play Lemon Lyfe, in the app or on beta.playlemonlyfe.com. Lemon Lyfe is made by Derek Butcher in Ontario, Canada ("we", "us"). By playing, you agree to these terms and to our <a href="/privacy">privacy policy</a>.</p>
+<p>These terms apply when you play Lemon Lyfe, in the app or on beta.playlemonlyfe.com. Lemon Lyfe ("we", "us") is made in Canada. By playing, you agree to these terms and to our <a href="/privacy">privacy policy</a>.</p>
 
 <h2>1. Who can play</h2>
 <p>You must be at least 13 years old. If you're under the age of majority where you live, a parent or guardian should review these terms with you.</p>
@@ -85,7 +84,7 @@ terms = f"""<h1>Terms of use</h1><p class="meta">Effective {EFF}</p>
 <p>Lemon Lyfe is free to play and shows ads. There are no purchases, and nothing in the game (cash, corners, points) has real-world value. The game is in active development: features, rules and balance may change, and games or stats may occasionally be lost or reset. We may change or stop the game at any time.</p>
 
 <h2>5. Who owns what</h2>
-<p>The game, its characters, art, text and code belong to Derek Butcher. You get a personal, non-exclusive, revocable right to play it. Your nickname stays yours, but you let us display it in the game.</p>
+<p>The game, its characters, art, text and code belong to us. You get a personal, non-exclusive, revocable right to play it. Your nickname stays yours, but you let us display it in the game.</p>
 
 <h2>6. No warranty</h2>
 <p>The game is provided "as is", without warranties of any kind, to the extent the law allows. We don't promise it will always be available or free of bugs.</p>
@@ -114,7 +113,7 @@ support = f"""<h1>Support</h1><p class="meta">Help with Lemon Lyfe</p>
 <h2>Report a player</h2>
 <p>Email {MAIL} with the player's crew or nickname, the game, and what happened.</p>"""
 
-delete = f"""<h1>Delete your account</h1><p class="meta">Lemon Lyfe, by Derek Butcher</p>
+delete = f"""<h1>Delete your account</h1><p class="meta">Lemon Lyfe</p>
 <p>You can delete your Lemon Lyfe account and its data at any time, in the game or by email.</p>
 <h2>In the game (fastest)</h2>
 <ol><li>Open Lemon Lyfe and go to the main menu.</li><li>Tap <b>My Account</b>.</li><li>Open the sign-in box and tap <b>Delete my account…</b>, then <b>Delete my account</b>.</li></ol>
@@ -123,7 +122,7 @@ delete = f"""<h1>Delete your account</h1><p class="meta">Lemon Lyfe, by Derek Bu
 <p>If you can't open the game, email {MAIL} from the email address you signed in with, or include your nickname. Put "Delete my account" in the subject. We'll confirm, then delete your account within 30 days.</p>
 <h2>What gets deleted</h2>
 <table><tr><th>Deleted</th><th>Kept</th></tr>
-<tr><td>Your player record and sign-in (including the Google name and email linked to it), nickname, lifetime stats and game history, access-code record, and your orders in every game.</td>
+<tr><td>Your player record and sign-in (including the Google name and email linked to it), nickname, lifetime stats and game history, any beta access-code record, and your orders in every game.</td>
 <td>In games still running, your crew stays on the board so the other players can finish, played by a computer and renamed "Former player". Those games, like all games, are deleted automatically 30 days after they end. Crash reports with no name or email may be kept for up to 90 days.</td></tr></table>"""
 
 for slug,title,desc,body in [('privacy','Privacy policy','How Lemon Lyfe collects, uses and protects your information.',privacy),('terms','Terms of use','The terms for playing Lemon Lyfe.',terms),('support','Support','Help and contact for Lemon Lyfe.',support),('delete-account','Delete your account','How to delete your Lemon Lyfe account and data.',delete)]:
