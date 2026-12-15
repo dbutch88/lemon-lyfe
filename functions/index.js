@@ -8,7 +8,7 @@ const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { setGlobalOptions, logger } = require('firebase-functions/v2');
 const admin = require('firebase-admin');
-const { nextState, dueAt, applyAct, staleReason, KEEP_MIN, forgetPlayer, listable, gameRecords, addToTotals, applyNicks } = require('./night');
+const { nextState, dueAt, applyAct, staleReason, KEEP_MIN, forgetPlayer, listable, gameRecords, addToTotals, applyNicks, newLobby, applyLobby, LOBBY_KINDS, readyFor } = require('./night');
 const { checkNick, cleanNick, nickKey } = require('./names');
 const eng = require('./engine');
 const crypto = require('crypto');
@@ -38,6 +38,9 @@ async function runNight(code, force = false) {
     const orders = q.docs.map(d => ({ id: d.id, obj: JSON.parse(d.data().j) }));
     const r = nextState(state, orders, Date.now(), force);
     if (!r) {
+      // Players can only read their own orders, so the server lists who is in for everyone's "orders in" marks.
+      const readyRef = db.doc(`games/${code}/game/ready`), ready = readyFor(state, orders);
+      if (ready) { const cur = await tx.get(readyRef); if ((cur.exists ? cur.data().j : '') !== JSON.stringify(ready)) tx.set(readyRef, { j: JSON.stringify(ready) }); }
       // Keep the scheduler's field in step with the state the players wrote.
       const due = dueAt(state);
       if ((snap.data().due ?? null) !== due) tx.update(stateRef, { due: due ?? admin.firestore.FieldValue.delete() });
@@ -133,8 +136,10 @@ exports.setNickname = onCall(async req => {
   return res;
 });
 
-// A player's in-game request: alliances, conceding, surrender, and the tester's tools.
+// A player's request: lobby setup, alliances, conceding, surrender, and the tester's tools.
+// Testers: a testers/<player id> document (added by hand in the Firebase console), or an old beta access-code record.
 async function isTester(uid) {
+  if ((await db.doc(`testers/${uid}`).get()).exists) return true;
   const m = await db.doc(`members/${uid}`).get();
   const k = m.exists ? String(m.data().k || '') : '';
   return !!k && crypto.createHash('sha256').update(k).digest('hex') === eng.TESTER_HASH;
@@ -147,6 +152,7 @@ exports.onAct = onDocumentWritten('games/{code}/acts/{uid}', async ev => {
   if (!req || !req.kind) return;
   const tester = ['force', 'undo', 'pause', 'news'].includes(req.kind) ? await isTester(uid) : false;
   const stateRef = db.doc(`games/${code}/game/state`), prevRef = db.doc(`games/${code}/game/prev`);
+  if (LOBBY_KINDS.includes(req.kind)) return lobbyAct(code, uid, req);
   if (req.kind === 'force') {
     const s = read(await stateRef.get());
     if (tester && s && s.hostId === uid && s.gameId === req.gameId) await runNight(code, true);
@@ -167,6 +173,28 @@ exports.onAct = onDocumentWritten('games/{code}/acts/{uid}', async ev => {
     else logger.warn('act refused', { code, uid, kind: req.kind });
   });
 });
+
+async function lobbyAct(code, uid, req) {
+  const gameRef = db.doc(`games/${code}`), stateRef = db.doc(`games/${code}/game/state`);
+  if (!/^[A-Z0-9]{4,8}$/.test(code)) return;
+  if (req.kind === 'reset') { // the host wipes the game (cancel a lobby, or clear a finished game for a new one)
+    const s = read(await stateRef.get());
+    if (s && s.hostId === uid && s.gameId === req.gameId) { await db.recursiveDelete(gameRef); logger.info('game reset', { code }); }
+    return;
+  }
+  await db.runTransaction(async tx => {
+    const snap = await tx.get(stateRef), s = read(snap);
+    if (req.kind === 'create') {
+      if (snap.exists) return; // codes are taken until the host wipes the game
+      tx.set(stateRef, wrap(newLobby(req.args, uid, Date.now())));
+      return;
+    }
+    if (!s || s.gameId !== req.gameId) return;
+    const ns = applyLobby(s, uid, req.kind, req.args || {}, Date.now());
+    if (ns) tx.set(stateRef, wrap(ns));
+    else logger.warn('lobby request refused', { code, uid, kind: req.kind });
+  });
+}
 
 exports.tick = onSchedule({ schedule: 'every 1 minutes', timeoutSeconds: 120 }, async () => {
   const now = Date.now();

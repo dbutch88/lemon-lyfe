@@ -1,4 +1,4 @@
 {
   "functions": [{ "source": "functions", "codebase": "default", "ignore": ["node_modules", "test.js"] }],
-  "firestore": { "indexes": "firestore.indexes.json" }
+  "firestore": { "rules": "firestore.rules", "indexes": "firestore.indexes.json" }
 }

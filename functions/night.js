@@ -148,3 +148,79 @@ module.exports.listable = listable;
 module.exports.gameRecords = gameRecords;
 module.exports.addToTotals = addToTotals;
 module.exports.applyNicks = applyNicks;
+
+/* ---------- lobbies (players can no longer write the game themselves) ----------
+   Opening, joining and setting up a lobby are requests the server checks, like in-game ones.
+   Mirrors the lobby handlers in the game file. */
+const crewName = c => eng.CHAR_BY[c].name + "'s Crew";
+const okChar = c => typeof c === 'string' && Object.prototype.hasOwnProperty.call(eng.CHAR_BY, c);
+const LEVELS = ['easy', 'normal', 'hard'];
+const rid = p => p + Math.random().toString(36).slice(2, 10);
+const intIn = (v, lo, hi, d) => { v = Math.round(Number(v)); return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d; };
+
+/* A new lobby from the settings a player picked. Every field is checked; anything odd falls back to the default. */
+function newLobby(args, actor, now) {
+  const a = args || {}, mode = a.mode === 'campaign' ? 'campaign' : 'game', gm = mode === 'game', lcs = gm && !!a.lcs;
+  const lenSet = gm && !lcs && Object.prototype.hasOwnProperty.call(eng.LEN_BACKSTOP, a.lenSet) ? a.lenSet : (gm && !lcs ? 'std' : null);
+  const char = okChar(a.char) ? a.char : eng.CHARS[0].id;
+  const maxDays = lcs ? 0 : lenSet ? eng.LEN_BACKSTOP[lenSet] : intIn(a.maxDays, eng.LEN_MIN, eng.CAMP_MAX, 20);
+  return {
+    gameId: rid(''), status: 'lobby', hostId: actor, mode, lcs, basic: !!a.basic,
+    sudden: lcs && eng.SUDDEN_OPTS.includes(a.sudden) ? a.sudden : 0, lenSet, news: a.news !== false,
+    turnMs: gm ? intIn(a.turnMs / 60000, 1, lcs ? 1440 : 720, 5) * 60000 : 0,
+    resolveMin: intIn(a.resolveMin, 0, 1439, 1200), resolveLabel: String(a.resolveLabel || '').slice(0, 12),
+    maxDays, seats: intIn(a.seats, 2, 6, 4), pub: a.pub !== false, createdAt: now,
+    players: { [actor]: { name: crewName(char), seat: now, char } },
+  };
+}
+
+/* A lobby request from player `actor`; returns the new state, or null if not allowed. */
+function applyLobby(state, actor, kind, args, now) {
+  const st = clone(state), P = st.players || {}, a = args || {}, host = st.hostId === actor, lobby = st.status === 'lobby';
+  switch (kind) {
+    case 'join': {
+      if (!lobby || P[actor] || Object.keys(P).length >= (st.seats || 6) || !okChar(a.char)) return null;
+      P[actor] = { name: crewName(a.char), seat: now, char: a.char }; break;
+    }
+    case 'set-char': {
+      if (st.status === 'over' || !P[actor] || P[actor].bot || !okChar(a.char)) return null;
+      Object.assign(P[actor], { char: a.char, name: crewName(a.char) }); break;
+    }
+    case 'add-bot': case 'fill-bots': {
+      if (!host || !lobby) return null;
+      const ids = Object.keys(P), room = Math.max(ids.length, st.seats || 6) - ids.length, n = kind === 'fill-bots' ? room : Math.min(1, room);
+      if (n < 1) return null;
+      const used = Object.values(P).map(p => p.name), styles = Object.keys(eng.BOT_STYLES), taken = new Set(Object.values(P).map(p => p.char).filter(Boolean));
+      let nb = Object.values(P).filter(p => p.bot).length;
+      for (let k = 0; k < n; k++) {
+        const name = eng.BOT_NAMES.find(x => !used.includes(x)) || 'Computer crew', fc = (eng.CHARS.find(c => !taken.has(c.id)) || {}).id || null;
+        used.push(name); if (fc) taken.add(fc);
+        P[rid('b')] = { name, seat: now + k, bot: true, level: st.botLevel || 'normal', style: styles[nb++ % styles.length], char: fc };
+      }
+      break;
+    }
+    case 'add-test': {
+      if (!host || !lobby || Object.keys(P).length >= (st.seats || 6)) return null;
+      const n = Object.values(P).filter(p => p.ctrl).length + 1, taken = new Set(Object.values(P).map(p => p.char).filter(Boolean));
+      P[rid('t')] = { name: 'Test crew ' + n, seat: now, ctrl: actor, char: (eng.CHARS.find(c => !taken.has(c.id)) || {}).id || null }; break;
+    }
+    case 'bot-skill': if (!host || !P[a.u] || !P[a.u].bot || !LEVELS.includes(a.l)) return null; P[a.u].level = a.l; break;
+    case 'rm-bot': if (!host || !lobby || !P[a.u] || !P[a.u].bot) return null; delete P[a.u]; break;
+    case 'bot-lvl': if (!host || !LEVELS.includes(a.l)) return null; st.botLevel = a.l; break;
+    default: return null;
+  }
+  st.players = P;
+  return st;
+}
+const LOBBY_KINDS = ['create', 'reset', 'join', 'set-char', 'add-bot', 'fill-bots', 'add-test', 'bot-skill', 'rm-bot', 'bot-lvl'];
+
+/* Who has sent orders for today, for everyone's "orders in" marks (players can only read their own orders). */
+function readyFor(state, orderDocs) {
+  if (!state || (state.status !== 'setup' && state.status !== 'active')) return null;
+  const u = orderDocs.filter(({ id, obj }) => obj && obj.uid === id && obj.gameId === state.gameId && obj.day === state.day).map(o => o.id).sort();
+  return { gameId: state.gameId, day: state.day, u };
+}
+module.exports.newLobby = newLobby;
+module.exports.applyLobby = applyLobby;
+module.exports.LOBBY_KINDS = LOBBY_KINDS;
+module.exports.readyFor = readyFor;
