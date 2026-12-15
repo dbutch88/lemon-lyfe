@@ -1,0 +1,19 @@
+# Shows the upload key's public fingerprints (SHA-1, SHA-256), which Firebase needs for Google sign-in.
+# Fingerprints are public; the key and its password never leave GitHub's secrets.
+# Run it from the Actions tab (Run workflow); the fingerprints appear as notes on the run.
+name: Upload key fingerprint
+on: workflow_dispatch
+jobs:
+  fingerprint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - env:
+          KEY_B64: ${{ secrets.LL_UPLOAD_KEYSTORE_B64 }}
+          LL_KEYSTORE_PASSWORD: ${{ secrets.LL_UPLOAD_KEYSTORE_PASSWORD }}
+        run: |
+          echo "$KEY_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          out=$(keytool -list -v -keystore "$RUNNER_TEMP/upload.jks" -alias upload -storepass:env LL_KEYSTORE_PASSWORD)
+          rm -f "$RUNNER_TEMP/upload.jks"
+          echo "$out" | grep -E '^\s*SHA(1|256):' | sed 's/^\s*//' | while read -r l; do echo "::notice title=Upload key::$l"; done
