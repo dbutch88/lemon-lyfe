@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f7d538"><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%3Crect%20x=%222%22%20y=%222%22%20width=%2260%22%20height=%2260%22%20rx=%2214%22%20fill=%22%23f7d538%22%20stroke=%22%232e2600%22%20stroke-width=%224%22/%3E%3Cg%20transform=%22translate%2832%2032%29%22%20stroke=%22%232e2600%22%20fill=%22none%22%3E%3Ccircle%20r=%2222%22%20fill=%22%23fff6c2%22%20stroke-width=%224%22/%3E%3Ccircle%20r=%2215%22%20stroke-width=%222.5%22/%3E%3Cpath%20d=%22M0-15V15M-15%200H15M-10.6-10.6L10.6%2010.6M10.6-10.6L-10.6%2010.6%22%20stroke-width=%222.5%22/%3E%3C/g%3E%3C/svg%3E"><style>[hidden]{display:none!important}body{margin:0}</style><script>(function(){var V='848c845b98fb';if(/[?&]mock/.test(location.search)||location.protocol==='file:')return;try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){t=(t||'').trim();if(!/^[0-9a-f]{12}$/.test(t)||t===V)return;var k='ll-vr-'+t;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');var u=new URL(location.href);u.searchParams.set('v',t);location.replace(u.href)}).catch(function(){})}catch(e){}})();</script></head><body><script>window.LL_FIREBASE={"apiKey": "AIzaSyCyjmT1vqkd5EIzEaMg9nGGhkQfFgoqtlQ", "authDomain": "lemon-lyfe.firebaseapp.com", "projectId": "lemon-lyfe", "storageBucket": "lemon-lyfe.firebasestorage.app", "messagingSenderId": "222128215268", "appId": "1:222128215268:web:7c50707bf24628bfc8c8f1"};</script><script>window.LL_SERVER=true;</script><script>/* Lemon Lyfe standalone backend: game codes + Firebase (Firestore, anonymous sign-in).
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f7d538"><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%3Crect%20x=%222%22%20y=%222%22%20width=%2260%22%20height=%2260%22%20rx=%2214%22%20fill=%22%23f7d538%22%20stroke=%22%232e2600%22%20stroke-width=%224%22/%3E%3Cg%20transform=%22translate%2832%2032%29%22%20stroke=%22%232e2600%22%20fill=%22none%22%3E%3Ccircle%20r=%2222%22%20fill=%22%23fff6c2%22%20stroke-width=%224%22/%3E%3Ccircle%20r=%2215%22%20stroke-width=%222.5%22/%3E%3Cpath%20d=%22M0-15V15M-15%200H15M-10.6-10.6L10.6%2010.6M10.6-10.6L-10.6%2010.6%22%20stroke-width=%222.5%22/%3E%3C/g%3E%3C/svg%3E"><style>[hidden]{display:none!important}body{margin:0}</style><script>(function(){var V='9d2ebc5aa7ac';if(/[?&]mock/.test(location.search)||location.protocol==='file:')return;try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){t=(t||'').trim();if(!/^[0-9a-f]{12}$/.test(t)||t===V)return;var k='ll-vr-'+t;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');var u=new URL(location.href);u.searchParams.set('v',t);location.replace(u.href)}).catch(function(){})}catch(e){}})();</script></head><body><script>window.LL_FIREBASE={"apiKey": "AIzaSyCyjmT1vqkd5EIzEaMg9nGGhkQfFgoqtlQ", "authDomain": "lemon-lyfe.firebaseapp.com", "projectId": "lemon-lyfe", "storageBucket": "lemon-lyfe.firebasestorage.app", "messagingSenderId": "222128215268", "appId": "1:222128215268:web:7c50707bf24628bfc8c8f1"};</script><script>window.LL_SERVER=true;</script><script>/* Lemon Lyfe standalone backend: game codes + Firebase (Firestore, anonymous sign-in).
    Exposes the same small storage API the game used inside Claude:
    db.doc(path) -> {get,set,update(deep merge),delete,onSnapshot,acquire}
    db.collection(path) -> {where(f,'==',v)...get(), onSnapshot}
@@ -1134,7 +1134,7 @@ const repStr=b=>b<0?fmtB(b):'+'+b;
 
 let pickChar='zuri';const formVals={};
 const iPlayLobby=()=>!!(st&&st.players&&st.players[realMe]);
-let db=null,userCap=null,me=null,realMe=null,hasPrev=false,stateRef=null,st=null,loaded=false,orders={},readyList=null;const ordSubs={};
+let db=null,userCap=null,me=null,realMe=null,hasPrev=false,stateRef=null,st=null,loaded=false,orders={},readyList=null,lobbyWait=null;const ordSubs={};
 const TUT=(()=>{try{return sessionStorage.getItem('ll-tut')==='1'}catch(e){return false}})();
 let tab='board',sel=null,draft=null,draftKey='',dirty=false,canWrite=true,notice='',confirmReset=false;
 let resolving=false,lastAttempt=0,lastPoke=0,pendingRender=false;
@@ -2244,7 +2244,7 @@ function lobbyView(){
         ${lobbyAdv?adv:`<dl class="setgrid">${sumRows.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`}
         <button class="linkbtn advtog" data-act="ladv" aria-expanded="${lobbyAdv}">${lobbyAdv?'Done':'Advanced Settings'} <span aria-hidden="true">${lobbyAdv?'▴':'▾'}</span></button>
       </div>
-      <div class="row createrow"><button class="btn primary" data-act="create" ${me&&canWrite?'':'disabled'}>Open the ${lm==='campaign'?'campaign':'game'} lobby</button></div>
+      <div class="row createrow"><button class="btn primary" data-act="create" ${me&&canWrite&&!lobbyWait?'':'disabled'}>${lobbyWait?'Opening the lobby…':`Open the ${lm==='campaign'?'campaign':'game'} lobby`}</button></div>
       ${me?'':'<p class="small muted">Connecting…</p>'}</div>`;
   }
   const ids=seatOrder(st),joined=!!st.players[realMe],host=st.hostId===realMe,seats=Math.max(ids.length,st.seats||6),open=Math.max(0,seats-ids.length);
@@ -2262,7 +2262,7 @@ function lobbyView(){
     <ul class="loblist">${ids.map(crewRow).join('')}${Array.from({length:open},openRow).join('')}</ul>`;
   if(joined&&iPlayLobby()&&lobbyPick)h+=`<div class="field">${charSelect(cmap[realMe],takenByOthers(realMe),'set-char')}</div>`;
   if(!joined&&me){const tk=takenByOthers(null);if(!pickChar||tk[pickChar])pickChar=(CHARS.find(c=>!tk[c.id])||CHARS[0]).id;
-    h+=ids.length>=seats?`<p>This lobby is full.</p>`:`<div class="field"><label>Pick your character</label>${charSelect(pickChar,tk,'pick-char')}</div><div class="row"><button class="btn primary" data-act="join" ${canWrite?'':'disabled'}>Join the game</button></div>`}
+    h+=ids.length>=seats?`<p>This lobby is full.</p>`:`<div class="field"><label>Pick your character</label>${charSelect(pickChar,tk,'pick-char')}</div><div class="row"><button class="btn primary" data-act="join" ${canWrite&&!lobbyWait?'':'disabled'}>${lobbyWait?'Joining…':'Join the game'}</button></div>`}
   if(host)h+=`<div class="row lobgo"><button class="btn primary" data-act="start" ${ids.length>=2?'':'disabled'}>Start the game${open&&ids.length>=2?` with ${ids.length}`:''}</button><button class="btn" data-act="reset">Cancel lobby</button></div>${resetConfirm()}${ids.length<2?'<p class="small muted lobnote">Add at least one computer crew to start.</p>':''}`;
   else if(joined)h+=`<p class="small muted">You're in. The host starts the game once everyone has joined.</p>`;
   return h+`</div>`;
@@ -2848,7 +2848,7 @@ function logView(){
 }
 
 /* ---------- actions ---------- */
-async function save(fn){notice='';try{await fn()}catch(e){console.warn(e);
+async function save(fn){notice='';try{await fn()}catch(e){console.warn(e);lobbyWait=null;
   notice=e&&e.code==='invalid_argument'?"Couldn't save. You may need Editor access to this page; ask the host.":"Couldn't save just now. Try again in a moment.";
   if(e&&e.code==='invalid_argument')canWrite=false}render()}
 function runCountUp(){if(!salesShowing())return;const tick=()=>{const els=document.querySelectorAll('[data-countup]');if(!els.length)return;
@@ -2980,13 +2980,13 @@ document.addEventListener('click',async e=>{
   if(act==='pl-clear'){ensureDraft();draft.place={};dirty=true;return render()}
   if(act==='pl-even'){ensureDraft();const mine=cornersOf(st,me),k=mine.length;if(!k)return;const base=Math.floor(START_SOLDIERS/k);let extra=START_SOLDIERS-base*k;draft.place={};
     const order=mine.slice().sort((a,b)=>(hash(st.gameId+':'+a)%97)-(hash(st.gameId+':'+b)%97));order.forEach(i=>{const n=base+(extra>0?1:0);if(extra>0)extra--;if(n)draft.place[i]=n});dirty=true;return render()}
-  if(act==='create'){squirt();const name=CHAR_BY[pickChar].name+"'s Crew";
+  if(act==='create'){if(lobbyWait)return;squirt();waitLobby('create');const name=CHAR_BY[pickChar].name+"'s Crew";
     const gm=lobbyMode!=='campaign',turnMin=gm?Math.max(1,Math.min(lobbyMode==='lcs'?1440:720,parseInt((document.getElementById('f-turn')||{}).value||formVals['f-turn'],10)||5)):0;const tv=(document.getElementById('f-time')||{}).value||'20:00',[hh,mm]=tv.split(':').map(Number),min=hh*60+mm;
     const lenEl=document.getElementById('f-len'),days=lobbyMode==='lcs'?0:lobbyMode==='game'?LEN_BACKSTOP[lobbyLen]:Math.max(LEN_MIN,Math.min(lobbyMode==='campaign'?CAMP_MAX:LEN_MAX,Math.round((parseInt(lenEl&&lenEl.value,10)||20)/5)*5));
     const lab=new Date(2000,0,1,hh,mm).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
     const set={mode:gm?'game':'campaign',lcs:lobbyMode==='lcs',basic:!!lobbyBasic,sudden:lobbyMode==='lcs'?lobbySudden:0,lenSet:lobbyMode==='game'?lobbyLen:null,news:lobbyNews,turnMs:turnMin*60000,resolveMin:min,resolveLabel:lab,maxDays:days,seats:lobbyCrews,pub:!!window.LL&&lobbyPub};
     return save(()=>srvAct('create',Object.assign({char:pickChar},set),()=>stateRef.set(Object.assign({gameId:Math.random().toString(36).slice(2,10),status:'lobby',hostId:me},set,{createdAt:Date.now(),players:{[me]:Object.assign({name,seat:Date.now(),char:pickChar},window.LL&&LL.nick&&LL.nick()?{nick:LL.nick()}:{})}}))))}
-  if(act==='join'){const name=CHAR_BY[pickChar].name+"'s Crew";
+  if(act==='join'){if(lobbyWait)return;waitLobby('join');const name=CHAR_BY[pickChar].name+"'s Crew";
     return save(()=>srvAct('join',{char:pickChar},()=>stateRef.update({players:{[me]:Object.assign({name,seat:Date.now(),char:pickChar},window.LL&&LL.nick&&LL.nick()?{nick:LL.nick()}:{})}})))}
   if(act==='pick-char'){pickChar=el.dataset.c;return render()}
   if(act==='cs-step'){csDir=+el.dataset.d;csIdx=((csIdx??0)+csDir+CHARS.length)%CHARS.length;csAt=Date.now();return render()}
@@ -3385,6 +3385,9 @@ if(TUT){
     const s=tutStep();if(!s)return;if(tutAllowed().some(x=>x&&x.contains(e.target)))return;e.stopImmediatePropagation();e.preventDefault()},true);
   setInterval(tutTick,200);
 }
+/* Opening or joining a lobby waits for the server: show it on the button, and give up after a while. */
+function waitLobby(k){if(!serverNights())return;const w=lobbyWait={k,at:Date.now()};render();
+  setTimeout(()=>{if(lobbyWait!==w)return;lobbyWait=null;notice="The server didn't answer. Check your connection and try again.";render()},45000)}
 /* With the server running nights, each device only reads its own orders (and its test crews'). */
 function syncOrderSubs(){if(!serverNights()||!db)return;const ids=[realMe].concat(st&&st.players?Object.keys(st.players).filter(u=>st.players[u]&&st.players[u].ctrl===realMe):[]);
   ids.forEach(u=>{if(!u||ordSubs[u])return;ordSubs[u]=1;db.doc('orders/'+u).onSnapshot(s=>{if(s.exists)orders[u]=s.data();else delete orders[u];if(!dirty)draftKey='';render()},e=>{})})}
@@ -3396,7 +3399,7 @@ function syncOrderSubs(){if(!serverNights()||!db)return;const ids=[realMe].conca
   if(!db){loaded=true;render();return}
   stateRef=db.doc('game/state');
   if(TUT)await stateRef.set(tutState());
-  stateRef.onSnapshot(s=>{st=s.exists?normalizeNames(JSON.parse(JSON.stringify(s.data()))):null;loaded=true;if(st&&sel!=null&&(!st.corners||sel>=st.corners.length))sel=null;if(!st||!st.players||!st.players[me]||(me!==realMe&&st.players[me].ctrl!==realMe))me=realMe;syncOrderSubs();render();maybeResolve()},
+  stateRef.onSnapshot(s=>{st=s.exists?normalizeNames(JSON.parse(JSON.stringify(s.data()))):null;loaded=true;if(st&&sel!=null&&(!st.corners||sel>=st.corners.length))sel=null;if(!st||!st.players||!st.players[me]||(me!==realMe&&st.players[me].ctrl!==realMe))me=realMe;if(lobbyWait&&st&&st.players&&st.players[realMe])lobbyWait=null;syncOrderSubs();render();maybeResolve()},
     e=>{loaded=true;notice="Lost the connection to the board. Reload the page.";render()});
   db.doc('game/prev').onSnapshot(s=>{hasPrev=!!(s.exists&&s.data().state);render()},e=>{});
   db.collection('reacts').onSnapshot(onReacts,e=>{});
