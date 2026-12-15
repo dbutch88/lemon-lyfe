@@ -49,13 +49,13 @@ const repStr=b=>b<0?fmtB(b):'+'+b;
 
 let pickChar='zuri';const formVals={};
 const iPlayLobby=()=>!!(st&&st.players&&st.players[realMe]);
-let db=null,userCap=null,me=null,realMe=null,hasPrev=false,stateRef=null,st=null,loaded=false,orders={};
+let db=null,userCap=null,me=null,realMe=null,hasPrev=false,stateRef=null,st=null,loaded=false,orders={},readyList=null,lobbyWait=null;const ordSubs={};
 const TUT=(()=>{try{return sessionStorage.getItem('ll-tut')==='1'}catch(e){return false}})();
 let tab='board',sel=null,draft=null,draftKey='',dirty=false,canWrite=true,notice='',confirmReset=false;
 let resolving=false,lastAttempt=0,lastPoke=0,pendingRender=false;
 const serverNights=()=>!!window.LL_SERVER&&!TUT&&!/[?&]mock/.test(location.search);
 /* In-game changes go to the server as requests; it checks them and updates the game. Without the server they are written directly. */
-function srvAct(kind,args,direct){if(!serverNights())return direct();const who=['force','undo','pause','news'].includes(kind)?realMe:me;return db.doc('acts/'+who).set({kind,args:args||{},gameId:st.gameId,day:st.day,at:Date.now()})}
+function srvAct(kind,args,direct){if(!serverNights())return direct();const who=['force','undo','pause','news','create','reset','join','add-bot','fill-bots','add-test','bot-skill','rm-bot','bot-lvl'].includes(kind)?realMe:me;return db.doc('acts/'+who).set({kind,args:args||{},gameId:st?st.gameId:null,day:st?st.day:null,at:Date.now()})}
 const tabId=Math.random().toString(36).slice(2);
 
 
@@ -634,7 +634,10 @@ function tallyStats(s,s0,ords,E,income,day){const S=s.stats||(s.stats={});const 
 /* ---------- helpers for the viewer ---------- */
 const myP=()=>st&&me&&st.players?st.players[me]:null;
 const iPlay=()=>{const p=myP();return !!p&&p.alive!==false&&!p.cpu&&(st.status==='setup'||st.status==='active')};
-const hasOrder=u=>{const o=orders[u];return !!o&&o.gameId===st.gameId&&o.day===st.day&&o.uid===u};
+const myCrew=u=>u===realMe||!!(st&&st.players&&st.players[u]&&st.players[u].ctrl===realMe);
+/* Your own orders come from the database; other players' orders stay private, and the server lists who is in. */
+const hasOrder=u=>{const o=orders[u];if(o&&o.gameId===st.gameId&&o.day===st.day&&o.uid===u)return true;
+  return serverNights()&&!myCrew(u)&&!!readyList&&readyList.gameId===st.gameId&&readyList.day===st.day&&Array.isArray(readyList.u)&&readyList.u.includes(u)};
 function blankDraft(){return{buy:{weapon:0,sugar:0,whip:0,rep:0,soldiers:0},recruitsTo:null,recruits:{},attacks:[],move:null,place:{},loan:false,repay:0,breakAlly:false,trick:null}}
 function ensureDraft(){const k=st.gameId+':'+st.day+':'+me;if(draftKey!==k){draftKey=k;dirty=false;notice='';pick={from:null,to:null};atkPop=null;
   draft=hasOrder(me)?Object.assign(blankDraft(),JSON.parse(JSON.stringify(orders[me]))):blankDraft();
@@ -1156,7 +1159,7 @@ function lobbyView(){
         ${lobbyAdv?adv:`<dl class="setgrid">${sumRows.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`}
         <button class="linkbtn advtog" data-act="ladv" aria-expanded="${lobbyAdv}">${lobbyAdv?'Done':'Advanced Settings'} <span aria-hidden="true">${lobbyAdv?'▴':'▾'}</span></button>
       </div>
-      <div class="row createrow"><button class="btn primary" data-act="create" ${me&&canWrite?'':'disabled'}>Open the ${lm==='campaign'?'campaign':'game'} lobby</button></div>
+      <div class="row createrow"><button class="btn primary" data-act="create" ${me&&canWrite&&!lobbyWait?'':'disabled'}>${lobbyWait?'Opening the lobby…':`Open the ${lm==='campaign'?'campaign':'game'} lobby`}</button></div>
       ${me?'':'<p class="small muted">Sign in to Claude to host or join.</p>'}</div>`;
   }
   const ids=seatOrder(st),joined=!!st.players[realMe],host=st.hostId===realMe,seats=Math.max(ids.length,st.seats||6),open=Math.max(0,seats-ids.length);
@@ -1174,7 +1177,7 @@ function lobbyView(){
     <ul class="loblist">${ids.map(crewRow).join('')}${Array.from({length:open},openRow).join('')}</ul>`;
   if(joined&&iPlayLobby()&&lobbyPick)h+=`<div class="field">${charSelect(cmap[realMe],takenByOthers(realMe),'set-char')}</div>`;
   if(!joined&&me){const tk=takenByOthers(null);if(!pickChar||tk[pickChar])pickChar=(CHARS.find(c=>!tk[c.id])||CHARS[0]).id;
-    h+=ids.length>=seats?`<p>This lobby is full.</p>`:`<div class="field"><label>Pick your character</label>${charSelect(pickChar,tk,'pick-char')}</div><div class="row"><button class="btn primary" data-act="join" ${canWrite?'':'disabled'}>Join the game</button></div>`}
+    h+=ids.length>=seats?`<p>This lobby is full.</p>`:`<div class="field"><label>Pick your character</label>${charSelect(pickChar,tk,'pick-char')}</div><div class="row"><button class="btn primary" data-act="join" ${canWrite&&!lobbyWait?'':'disabled'}>${lobbyWait?'Joining…':'Join the game'}</button></div>`}
   if(host)h+=`<div class="row lobgo"><button class="btn primary" data-act="start" ${ids.length>=2?'':'disabled'}>Start the game${open&&ids.length>=2?` with ${ids.length}`:''}</button><button class="btn" data-act="reset">Cancel lobby</button></div>${resetConfirm()}${ids.length<2?'<p class="small muted lobnote">Add at least one computer crew to start.</p>':''}`;
   else if(joined)h+=`<p class="small muted">You're in. The host starts the game once everyone has joined.</p>`;
   return h+`</div>`;
@@ -1220,9 +1223,9 @@ function endgameSheet(){const p=myP();if(!p||st.status!=='active'||morningPendin
 function awayPanel(){const p=myP();if(!p||p.alive===false||!p.cpu||(st.status!=='active'&&st.status!=='setup'))return'';
   return p.cpu==='idle'?`<div class="panel away">${avatar(charOf(me),p.color,40)}<div><strong>The computer ran your crew while you were away.</strong><p class="small muted">You missed ${MISS_LIMIT} turns in a row. Jump back in whenever you're ready.</p></div><button class="btn primary" data-act="reclaim">Take back control</button></div>`
     :`<div class="panel away">${avatar(charOf(me),p.color,40)}<div><strong>You conceded.</strong><p class="small muted">The computer runs ${esc(p.name)} now. You can keep watching.</p></div></div>`}
-/* test controls: only on a device signed in with the tester access code (kept as a SHA-256 hash, never in plain text) */
+/* test controls: only for testers (a testers/<player id> record, or an old beta access code, kept as a SHA-256 hash, never in plain text) */
 const TESTER_HASH='03f1962ddca67e75bdfbda76a7dfb94219a01fcfa685ae805972b53daa9afdf6';let testerOk=false;
-(async()=>{try{const k=localStorage.getItem('ll-access');if(k&&crypto&&crypto.subtle){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(k));testerOk=[...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('')===TESTER_HASH;if(testerOk&&st)render()}}catch(e){}})();
+(async()=>{try{const t=window.LL&&LL.tester?await LL.tester():{flag:false,k:localStorage.getItem('ll-access')};if(t.flag){testerOk=true;if(st)render();return}const k=t.k;if(k&&crypto&&crypto.subtle){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(k));testerOk=[...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('')===TESTER_HASH;if(testerOk&&st)render()}}catch(e){}})();
 const isTester=()=>!window.LL||testerOk;
 function adminDrawer(){
   if(!st||!isTester()||st.hostId!==realMe||(st.status!=='setup'&&st.status!=='active'))return'';
@@ -1760,7 +1763,7 @@ function logView(){
 }
 
 /* ---------- actions ---------- */
-async function save(fn){notice='';try{await fn()}catch(e){console.warn(e);
+async function save(fn){notice='';try{await fn()}catch(e){console.warn(e);lobbyWait=null;
   notice=e&&e.code==='invalid_argument'?"Couldn't save. You may need Editor access to this page; ask the host.":"Couldn't save just now. Try again in a moment.";
   if(e&&e.code==='invalid_argument')canWrite=false}render()}
 function runCountUp(){if(!salesShowing())return;const tick=()=>{const els=document.querySelectorAll('[data-countup]');if(!els.length)return;
@@ -1892,19 +1895,20 @@ document.addEventListener('click',async e=>{
   if(act==='pl-clear'){ensureDraft();draft.place={};dirty=true;return render()}
   if(act==='pl-even'){ensureDraft();const mine=cornersOf(st,me),k=mine.length;if(!k)return;const base=Math.floor(START_SOLDIERS/k);let extra=START_SOLDIERS-base*k;draft.place={};
     const order=mine.slice().sort((a,b)=>(hash(st.gameId+':'+a)%97)-(hash(st.gameId+':'+b)%97));order.forEach(i=>{const n=base+(extra>0?1:0);if(extra>0)extra--;if(n)draft.place[i]=n});dirty=true;return render()}
-  if(act==='create'){squirt();const name=CHAR_BY[pickChar].name+"'s Crew";
+  if(act==='create'){if(lobbyWait)return;squirt();waitLobby('create');const name=CHAR_BY[pickChar].name+"'s Crew";
     const gm=lobbyMode!=='campaign',turnMin=gm?Math.max(1,Math.min(lobbyMode==='lcs'?1440:720,parseInt((document.getElementById('f-turn')||{}).value||formVals['f-turn'],10)||5)):0;const tv=(document.getElementById('f-time')||{}).value||'20:00',[hh,mm]=tv.split(':').map(Number),min=hh*60+mm;
     const lenEl=document.getElementById('f-len'),days=lobbyMode==='lcs'?0:lobbyMode==='game'?LEN_BACKSTOP[lobbyLen]:Math.max(LEN_MIN,Math.min(lobbyMode==='campaign'?CAMP_MAX:LEN_MAX,Math.round((parseInt(lenEl&&lenEl.value,10)||20)/5)*5));
     const lab=new Date(2000,0,1,hh,mm).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
-    return save(()=>stateRef.set({gameId:Math.random().toString(36).slice(2,10),status:'lobby',hostId:me,mode:gm?'game':'campaign',lcs:lobbyMode==='lcs',basic:!!lobbyBasic,sudden:lobbyMode==='lcs'?lobbySudden:0,lenSet:lobbyMode==='game'?lobbyLen:null,news:lobbyNews,turnMs:turnMin*60000,resolveMin:min,resolveLabel:lab,maxDays:days,seats:lobbyCrews,pub:!!window.LL&&lobbyPub,createdAt:Date.now(),players:{[me]:Object.assign({name,seat:Date.now(),char:pickChar},window.LL&&LL.nick&&LL.nick()?{nick:LL.nick()}:{})}}))}
-  if(act==='join'){const name=CHAR_BY[pickChar].name+"'s Crew";
-    return save(()=>stateRef.update({players:{[me]:Object.assign({name,seat:Date.now(),char:pickChar},window.LL&&LL.nick&&LL.nick()?{nick:LL.nick()}:{})}}))}
+    const set={mode:gm?'game':'campaign',lcs:lobbyMode==='lcs',basic:!!lobbyBasic,sudden:lobbyMode==='lcs'?lobbySudden:0,lenSet:lobbyMode==='game'?lobbyLen:null,news:lobbyNews,turnMs:turnMin*60000,resolveMin:min,resolveLabel:lab,maxDays:days,seats:lobbyCrews,pub:!!window.LL&&lobbyPub};
+    return save(()=>srvAct('create',Object.assign({char:pickChar},set),()=>stateRef.set(Object.assign({gameId:Math.random().toString(36).slice(2,10),status:'lobby',hostId:me},set,{createdAt:Date.now(),players:{[me]:Object.assign({name,seat:Date.now(),char:pickChar},window.LL&&LL.nick&&LL.nick()?{nick:LL.nick()}:{})}}))))}
+  if(act==='join'){if(lobbyWait)return;waitLobby('join');const name=CHAR_BY[pickChar].name+"'s Crew";
+    return save(()=>srvAct('join',{char:pickChar},()=>stateRef.update({players:{[me]:Object.assign({name,seat:Date.now(),char:pickChar},window.LL&&LL.nick&&LL.nick()?{nick:LL.nick()}:{})}})))}
   if(act==='pick-char'){pickChar=el.dataset.c;return render()}
   if(act==='cs-step'){csDir=+el.dataset.d;csIdx=((csIdx??0)+csDir+CHARS.length)%CHARS.length;csAt=Date.now();return render()}
   if(act==='cs-go'){const i=+el.dataset.i;if(i===csIdx)return;csDir=i>(csIdx??0)?1:-1;csIdx=i;csAt=Date.now();return render()}
   if(act==='cs-pick'){const c=el.dataset.c;if(el.dataset.mode==='pick-char'){pickChar=c;csAt=0;return render()}
-    const who=st&&st.status==='lobby'?realMe:me;return save(()=>stateRef.update({players:{[who]:{char:c,name:CHAR_BY[c].name+"'s Crew"}}}))}
-  if(act==='set-char'){const c=el.dataset.c,who=st&&st.status==='lobby'?realMe:me;return save(()=>stateRef.update({players:{[who]:{char:c,name:CHAR_BY[c].name+"'s Crew"}}}))}
+    const who=st&&st.status==='lobby'?realMe:me;return save(()=>srvAct('set-char',{char:c},()=>stateRef.update({players:{[who]:{char:c,name:CHAR_BY[c].name+"'s Crew"}}})))}
+  if(act==='set-char'){const c=el.dataset.c,who=st&&st.status==='lobby'?realMe:me;return save(()=>srvAct('set-char',{char:c},()=>stateRef.update({players:{[who]:{char:c,name:CHAR_BY[c].name+"'s Crew"}}})))}
   if(act==='crew-pick'){crewPickOpen=!crewPickOpen;csIdx=null;csAt=0;return render()}
   if(act==='start'){const ns=startFrom(st);return save(()=>srvAct('start',{},()=>stateRef.set(ns)))}
   if(act==='reset'){confirmReset=true;return render()}
@@ -1913,24 +1917,24 @@ document.addEventListener('click',async e=>{
     const used=Object.values(st.players).map(p=>p.name),styles=Object.keys(BOT_STYLES),tk=Object.assign({},takenByOthers(null)),add={};let nb=Object.values(st.players).filter(p=>p.bot).length;
     for(let k=0;k<n;k++){const name=BOT_NAMES.find(x=>!used.includes(x))||'Computer crew',id='b'+Math.random().toString(36).slice(2,10),fc=(CHARS.find(c=>!tk[c.id])||{}).id||null;used.push(name);if(fc)tk[fc]=1;
       add[id]={name,seat:Date.now()+k,bot:true,level:st.botLevel||'normal',style:styles[nb++%styles.length],char:fc}}
-    return save(()=>stateRef.update({players:add}))}
+    return save(()=>srvAct(act,{},()=>stateRef.update({players:add})))}
   if(act==='add-test'){const n=Object.values(st.players).filter(p=>p.ctrl).length+1,id='t'+Math.random().toString(36).slice(2,10);
     const tk=takenByOthers(null),fc=(CHARS.find(c=>!tk[c.id])||{}).id||null;
-    return save(()=>stateRef.update({players:{[id]:{name:'Test crew '+n,seat:Date.now(),ctrl:realMe,char:fc}}}))}
+    return save(()=>srvAct('add-test',{},()=>stateRef.update({players:{[id]:{name:'Test crew '+n,seat:Date.now(),ctrl:realMe,char:fc}}})))}
   if(act==='undo'&&serverNights()){return save(()=>srvAct('undo',{},()=>0))}
   if(act==='undo'){return save(async()=>{const pv=await db.doc('game/prev').get();if(!pv.exists||!pv.data().state){notice='Nothing to undo.';return}
     await stateRef.set(pv.data().state);await db.doc('game/prev').delete();draftKey='';notice='Rolled back one day. Orders from that day are back in place.'})}
   if(act==='reset-no'){confirmReset=false;return render()}
-  if(act==='reset-yes'){confirmReset=false;draftKey='';sel=null;me=realMe;return save(async()=>{await stateRef.delete();await db.doc('game/prev').delete()})}
+  if(act==='reset-yes'){confirmReset=false;draftKey='';sel=null;me=realMe;return save(()=>srvAct('reset',{},async()=>{await stateRef.delete();await db.doc('game/prev').delete()}))}
   if(act==='resolve-now'){navOpen=false;return save(()=>srvAct('force',{},()=>doResolve(true)))}
   if(act==='ad-done')return adFinish(true);
   if(act==='ad-cancel'){adState=null;clearInterval(adTick);return render()}
   if(act==='scout'){const u=el.dataset.u;if(adSeen('scout-'+u)||!adsOn()){scoutOpen=u;return render()}startAd('scout',{u});return render()}
   if(act==='scout-close'){scoutOpen=null;return render()}
   if(act==='ads-t'){try{localStorage.setItem('sc-ads',adsOn()?'0':'1')}catch(x){}adState=null;return render()}
-  if(act==='bot-skill'){const u=el.dataset.u;if(!st.players[u]||!st.players[u].bot)return;return save(()=>stateRef.update({players:{[u]:{level:el.dataset.l}}}))}
-  if(act==='rm-bot'){const u=el.dataset.u;if(!st.players[u]||!st.players[u].bot||st.status!=='lobby')return;const ns=JSON.parse(JSON.stringify(st));delete ns.players[u];return save(()=>stateRef.set(ns))}
-  if(act==='bot-lvl'){const l=el.dataset.l;return save(()=>stateRef.update({botLevel:l}))}
+  if(act==='bot-skill'){const u=el.dataset.u;if(!st.players[u]||!st.players[u].bot)return;return save(()=>srvAct('bot-skill',{u,l:el.dataset.l},()=>stateRef.update({players:{[u]:{level:el.dataset.l}}})))}
+  if(act==='rm-bot'){const u=el.dataset.u;if(!st.players[u]||!st.players[u].bot||st.status!=='lobby')return;const ns=JSON.parse(JSON.stringify(st));delete ns.players[u];return save(()=>srvAct('rm-bot',{u},()=>stateRef.set(ns)))}
+  if(act==='bot-lvl'){const l=el.dataset.l;return save(()=>srvAct('bot-lvl',{l},()=>stateRef.update({botLevel:l})))}
   if(!st||!draft&&!['from-here','move-here','attack-this','recruit-here'].includes(act))return;
   if(['from-here','move-here','attack-this','recruit-here'].includes(act)){ensureDraft();
     if(act==='from-here'){const a=defaultAttack();a.from=sel;a.n=Math.max(1,Math.min(capToday(),st.corners[sel].s-1));draft.attacks.push(a)}
@@ -2296,5 +2300,11 @@ if(TUT){
     const s=tutStep();if(!s)return;if(tutAllowed().some(x=>x&&x.contains(e.target)))return;e.stopImmediatePropagation();e.preventDefault()},true);
   setInterval(tutTick,200);
 }
+/* Opening or joining a lobby waits for the server: show it on the button, and give up after a while. */
+function waitLobby(k){if(!serverNights())return;const w=lobbyWait={k,at:Date.now()};render();
+  setTimeout(()=>{if(lobbyWait!==w)return;lobbyWait=null;notice="The server didn't answer. Check your connection and try again.";render()},45000)}
+/* With the server running nights, each device only reads its own orders (and its test crews'). */
+function syncOrderSubs(){if(!serverNights()||!db)return;const ids=[realMe].concat(st&&st.players?Object.keys(st.players).filter(u=>st.players[u]&&st.players[u].ctrl===realMe):[]);
+  ids.forEach(u=>{if(!u||ordSubs[u])return;ordSubs[u]=1;db.doc('orders/'+u).onSnapshot(s=>{if(s.exists)orders[u]=s.data();else delete orders[u];if(!dirty)draftKey='';render()},e=>{})})}
 
 ;globalThis.__engine={resolveDay,botOrders,normalizeNames,humansAlive,aliveUids,isCpu,startFrom,canAlly,offerFrom,surrenderAvail,ALLY_TURNS,TESTER_HASH,ptsOf,cornersOf,CHARS,CHAR_BY,BOT_NAMES,BOT_STYLES,LEN_BACKSTOP,LEN_MIN,LEN_MAX,CAMP_MAX,SUDDEN_OPTS};
