@@ -95,8 +95,9 @@ window.LL=(()=>{
       list:async p=>(await F.getDocs(col(p))).docs.map(d=>({id:d.id,obj:JSON.parse(d.data().j)})),
       listenCol:(p,cb,err)=>F.onSnapshot(col(p),q=>cb(q.docs.map(d=>({id:d.id,obj:JSON.parse(d.data().j)}))),err),
       txn:(p,fn)=>F.runTransaction(fs,async t=>{const s=await t.get(ref(p));const r=fn(val(s));if(r.write!==undefined)t.set(ref(p),wrap(r.write));return r.ret}),
-      /* access code: Firestore rules only let this device in once members/<uid> holds the right code */
-      member:k=>F.setDoc(F.doc(fs,'members',uid),{k,t:Date.now()}),
+      /* tester check: a testers/<uid> record, or the access code saved by the old beta (members/<uid>) */
+      testerInfo:async()=>{const r={flag:false,k:null};try{r.flag=(await F.getDoc(F.doc(fs,'testers',uid))).exists()}catch(e){}
+        if(!r.flag)try{const m=await F.getDoc(F.doc(fs,'members',uid));r.k=m.exists()&&m.data().k||null}catch(e){}return r},
       /* Join Game list: open lobbies with a free seat */
       openGames:async()=>(await F.getDocs(F.query(F.collectionGroup(fs,'game'),F.where('lst','==',1),F.limit(80)))).docs.filter(d=>d.id==='state').map(d=>({code:d.ref.parent.parent.id,obj:JSON.parse(d.data().j)})),
       /* My Account: lifetime stats (written by the server when games end) and nickname */
@@ -162,7 +163,7 @@ window.LL=(()=>{
         if(page==='rules'){app.innerHTML=back+(window.rulesView?window.rulesView():'');return}
         app.innerHTML=page==='join'?`${back}${joinPage()}`
           :page==='account'?`${back}${accountPage()}`
-          :`<div class="ttwrap"><div class="tthero">${window.titleHero?window.titleHero():''}</div><h1 class="tttitle">Lemon Lyfe</h1><p class="ttsub">Life gave you lemons. Who's got the juice?</p>
+          :`<div class="ttwrap">${qs.has('deleted')?'<p class="banner" role="status">Your account and data have been deleted.</p>':''}<div class="tthero">${window.titleHero?window.titleHero():''}</div><h1 class="tttitle">Lemon Lyfe</h1><p class="ttsub">Life gave you lemons. Who's got the juice?</p>
             <nav class="ttmenu" aria-label="Main menu">
               ${last?`<button class="ttbtn go" data-ll="cont">▶ Continue</button>`:''}
               <button class="ttbtn ${last?'':'go'}" data-ll="new">New Game</button>
@@ -318,36 +319,13 @@ window.LL=(()=>{
   @keyframes ttbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}`;
   document.head.appendChild(css);
 
-  /* ---------- access code (friends-only testing) ---------- */
-  const ACC='ll-access';
-  const denied=e=>/permission/i.test(String(e&&(e.code||e.message)||''));
-  function gate(){
-    return new Promise(resolve=>{
-      const app=document.getElementById('app');
-      const draw=(msg='')=>{app.innerHTML=`<div class="panel llland">
-        <h2>Lemon Lyfe</h2>${qs.has('deleted')?'<p class="banner" role="status">Your account and data have been deleted.</p>':''}<p class="muted">This game is in testing. Enter the access code you were given.</p>
-        <div class="field"><label for="ll-acc">Access code</label><div class="row" style="flex-wrap:nowrap"><input id="ll-acc" class="llcode" autocomplete="off" autocapitalize="none" spellcheck="false"><button class="btn primary" data-ll="acc">Enter</button></div></div>
-        ${msg?`<p class="llmsg" role="status">${esc(msg)}</p>`:''}</div>`;const i=document.getElementById('ll-acc');if(i)i.focus()};
-      draw();
-      let busy=false;
-      const tryKey=async()=>{if(busy)return;const k=(document.getElementById('ll-acc').value||'').trim();if(!k)return draw('Type the access code.');
-        busy=true;try{await raw.member(k);store.set(ACC,k);off();resolve()}
-        catch(e){busy=false;if(denied(e))draw("That code didn't work. Check it and try again.");else draw('Could not check the code. Check your connection and try again.')}};
-      const onClick=e=>{if(e.target.closest('[data-ll="acc"]'))tryKey()};
-      const onKey=e=>{if(e.key==='Enter'&&e.target.id==='ll-acc')tryKey()};
-      const off=()=>{app.removeEventListener('click',onClick);app.removeEventListener('keydown',onKey)};
-      app.addEventListener('click',onClick);app.addEventListener('keydown',onKey);
-    });
-  }
-  async function admit(){
-    const k=store.get(ACC);
-    if(k){try{await raw.member(k);return}catch(e){if(!denied(e))throw e;try{localStorage.removeItem(ACC)}catch(x){}}}
-    await gate();
-  }
+  /* ---------- testers: see the test controls ----------
+     A tester has a testers/<player id> record (added by hand in the Firebase console), or an access code from the old beta. */
+  const ACC='ll-access';let testerDone;const testerP=new Promise(r=>testerDone=r);
 
   async function connect(){
     raw=MOCK?mockRaw():await firebaseRaw();
-    if(!MOCK)await admit();
+    (raw.testerInfo?raw.testerInfo():Promise.resolve({flag:false,k:store.get(ACC)})).then(testerDone,()=>testerDone({flag:false,k:null}));
     try{LL_NICK=await raw.myNick()}catch(e){}
     if(!code)await landing();else store.set(LAST,code);
     return{db:makeDb(raw),uid};
@@ -355,12 +333,12 @@ window.LL=(()=>{
   function fail(e){const app=document.getElementById('app'),c=String(e&&(e.code||e.message)||'');
     const msg=/network|offline|unavailable/i.test(c)?'Check your internet connection and reload the page.'
       :/admin-restricted|operation-not-allowed/i.test(c)?'Guest sign-in is switched off in Firebase (Authentication → Sign-in method → Anonymous).'
-      :/permission/i.test(c)?(store.get(ACC)?'Your access code no longer works. Reload the page to enter the new one.':'The database rules are blocking the game. Check the Firestore rules were published.')
+      :/permission/i.test(c)?'The database rules are blocking the game. Check the Firestore rules were published.'
       :/not set up/i.test(c)?'This copy of the game is not connected to a database yet.':'Something went wrong. Reload the page to try again.';
     if(app)app.innerHTML=`<div class="panel"><h2>Can't reach the game</h2><p class="muted">${esc(msg)}</p><p class="small muted">${esc(c)}</p></div>`}
   // Leave this game: forget it as the last game and go back to the start screen.
   const leave=()=>{try{localStorage.removeItem(LAST)}catch(e){}location.href=location.pathname+(MOCK?'?mock=1':'')};
   /* Ask for ad consent (EU/UK) soon after the app opens, not in the middle of a game. */
   if(ads.available())setTimeout(()=>ads.start(),1500);
-  return{connect,fail,inviteHTML,leave,code:()=>code,account:()=>acct,acctHTML,nick:()=>LL_NICK,ads};
+  return{connect,fail,inviteHTML,leave,tester:()=>testerP,code:()=>code,account:()=>acct,acctHTML,nick:()=>LL_NICK,ads};
 })();

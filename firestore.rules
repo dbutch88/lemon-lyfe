@@ -1,0 +1,54 @@
+rules_version = '2';
+// Lemon Lyfe database rules. Publish by pasting into Firebase console > Firestore > Rules
+// (deploy.sh does not publish rules). No access codes: anyone signed in (guest or Google) can play.
+// Players never write a game themselves: lobby setup, moves and nights all go through the server
+// (Cloud Functions), which checks every request. Players only write their own requests.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function small() { return request.resource.data.keys().size() < 12 && (!('j' in request.resource.data) || request.resource.data.j.size() < 20000); }
+
+    // Old beta access-code records and tester records: each player can read their own; only the server writes.
+    match /members/{uid} { allow read: if signedIn() && request.auth.uid == uid; }
+    match /testers/{uid} { allow read: if signedIn() && request.auth.uid == uid; }
+
+    // Lifetime stats and nicknames: each player reads their own; only the server writes them.
+    match /stats/{uid}/{document=**} { allow read: if signedIn() && request.auth.uid == uid; }
+    match /profiles/{uid} { allow read: if signedIn() && request.auth.uid == uid; }
+
+    // Join Game list: open lobbies.
+    match /{path=**}/game/{doc} {
+      allow list: if signedIn() && resource.data.lst == 1;
+    }
+
+    match /games/{code} {
+      function state() { return get(/databases/$(database)/documents/games/$(code)/game/state).data; }
+      function hasState() { return exists(/databases/$(database)/documents/games/$(code)/game/state); }
+      // A player's own documents, plus those of test crews they run.
+      function mine(id) {
+        return request.auth.uid == id
+          || (hasState() && state().get('c', {}).get(id, '') == request.auth.uid);
+      }
+      function inGame() { return hasState() && request.auth.uid in state().get('p', []); }
+
+      // The board, the undo copy and who has sent orders: anyone with the code can watch. Only the server writes.
+      match /game/{doc} { allow get: if signedIn(); }
+
+      // Orders stay secret until the night runs: each player reads and writes only their own.
+      match /orders/{id} {
+        allow get: if signedIn() && mine(id);
+        allow write: if signedIn() && mine(id) && inGame() && small();
+      }
+      // Requests to the server (open, join, set up a lobby; alliances, conceding...). The server checks each one.
+      match /acts/{id}   { allow write: if signedIn() && mine(id) && small(); }
+      // Timer nudges: players in the game only.
+      match /pokes/{id}  { allow write: if signedIn() && mine(id) && inGame() && small(); }
+      // Emoji reactions: everyone in the game sees them.
+      match /reacts/{id} {
+        allow read: if signedIn();
+        allow write: if signedIn() && mine(id) && inGame() && small();
+      }
+    }
+  }
+}

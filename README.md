@@ -14,6 +14,7 @@ Kid crews, lemonade stands and turf wars. A multiplayer, phone-first strategy ga
 
 - `onOrders`: when a player sends orders and everyone is in, runs the night.
 - `tick`: every minute, runs any game whose turn timer has run out.
+- `onAct`: players' requests (open, join and set up a lobby; alliances, conceding). Players never write a game themselves.
 - `onState`: tags each game with its next deadline so `tick` can find it.
 
 The rules are not copied by hand: `src/make_engine.py` copies them out of `src/sugar-corners.html`
@@ -35,3 +36,10 @@ firebase deploy --only functions,firestore:indexes --project lemon-lyfe
 ```
 
 To update later: `cd lemon-lyfe && git pull && (cd functions && npm ci) && firebase deploy --only functions,firestore:indexes --project lemon-lyfe`
+
+## Database rules
+
+`firestore.rules` is the live rule set: anyone signed in (guest or Google) can play, players only write their own
+orders and requests, and each player can only read their own orders. `deploy.sh` doesn't publish rules: paste the
+file into Firebase console > Firestore > Rules, or run `firebase deploy --only firestore:rules --project lemon-lyfe`.
+Testers (who see the test controls) have a `testers/<player id>` document, added by hand in the console.

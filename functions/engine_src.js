@@ -2297,4 +2297,4 @@ if(TUT){
   setInterval(tutTick,200);
 }
 
-;globalThis.__engine={resolveDay,botOrders,normalizeNames,humansAlive,aliveUids,isCpu,startFrom,canAlly,offerFrom,surrenderAvail,ALLY_TURNS,TESTER_HASH,ptsOf,cornersOf};
+;globalThis.__engine={resolveDay,botOrders,normalizeNames,humansAlive,aliveUids,isCpu,startFrom,canAlly,offerFrom,surrenderAvail,ALLY_TURNS,TESTER_HASH,ptsOf,cornersOf,CHARS,CHAR_BY,BOT_NAMES,BOT_STYLES,LEN_BACKSTOP,LEN_MIN,LEN_MAX,CAMP_MAX,SUDDEN_OPTS};

@@ -102,3 +102,31 @@ console.log('all checks passed');
   assert(checkNick('Lemon_Lord') === '' && checkNick('ab') && checkNick('f4ck_you') && checkNick('Admin') && checkNick('12345') && checkNick('Lemon<b>'), 'nickname rules');
   console.log('list/stats/nicks ok');
 }
+// lobbies run on the server
+{
+  const { newLobby, applyLobby, readyFor } = require('./night');
+  const L = newLobby({ mode: 'game', lenSet: 'long', seats: 3, char: 'liam', turnMs: 600000, pub: true, players: { evil: {} }, hostId: 'evil', status: 'active' }, 'h', 10);
+  assert(L.status === 'lobby' && L.hostId === 'h' && Object.keys(L.players).join() === 'h' && L.players.h.char === 'liam', 'new lobby built by the server only');
+  assert(L.seats === 3 && L.lenSet === 'long' && L.turnMs === 600000 && L.maxDays === eng.LEN_BACKSTOP.long, 'settings kept');
+  const W = newLobby({ seats: 99, turnMs: -5, char: '<b>', resolveLabel: 'x'.repeat(50), mode: 'campaign', maxDays: 1e9 }, 'h', 10);
+  assert(W.seats === 6 && W.turnMs === 0 && W.players.h.char === eng.CHARS[0].id && W.resolveLabel.length === 12 && W.maxDays === eng.CAMP_MAX, 'odd settings clamped');
+  let s = applyLobby(L, 'c', 'join', { char: 'zuri' }, 11);
+  assert(s && s.players.c.name === "Zuri's Crew", 'join');
+  assert(applyLobby(s, 'c', 'join', { char: 'zuri' }, 11) === null, 'no joining twice');
+  assert(applyLobby(L, 'c', 'join', { char: 'nope' }, 11) === null, 'bad character refused');
+  assert(applyLobby(s, 'c', 'add-bot', {}, 11) === null, 'only the host adds bots');
+  assert(applyLobby(s, 'c', 'bot-lvl', { l: 'hard' }, 11) === null, 'only the host sets bot level');
+  const f = applyLobby(s, 'h', 'fill-bots', {}, 11);
+  assert(f && Object.keys(f.players).length === 3, 'fill to seats');
+  assert(applyLobby(f, 'd', 'join', { char: 'kenji' }, 11) === null, 'full lobby refused');
+  const bot = Object.keys(f.players).find(u => f.players[u].bot);
+  assert(applyLobby(f, 'h', 'rm-bot', { u: 'c' }, 11) === null, 'host cannot kick a human with rm-bot');
+  assert(!applyLobby(f, 'h', 'rm-bot', { u: bot }, 11).players[bot], 'host removes a bot');
+  assert(applyLobby(f, 'c', 'set-char', { char: 'liam' }, 11).players.c.char === 'liam', 'change own character');
+  assert(applyLobby(f, 'h', 'set-char', { char: 'liam', u: 'c' }, 11).players.c.char === 'zuri', 'cannot change someone else');
+  assert(applyLobby(Object.assign({}, f, { status: 'active' }), 'x', 'join', { char: 'zuri' }, 11) === null, 'no joining a started game');
+  const g = JSON.parse(JSON.stringify(eng.startFrom(f)));
+  const rd = readyFor(g, [{ id: 'c', obj: { uid: 'c', gameId: g.gameId, day: g.day } }, { id: 'h', obj: { uid: 'x', gameId: g.gameId, day: g.day } }, { id: 'z', obj: { uid: 'z', gameId: 'old', day: g.day } }]);
+  assert(rd.u.join() === 'c' && rd.day === g.day, 'ready list has only valid orders, no contents');
+  console.log('lobby ok');
+}
