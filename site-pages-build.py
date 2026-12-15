@@ -153,6 +153,7 @@ h1{font:400 clamp(40px,6.4vw,64px)/1 Bungee,'Arial Black',sans-serif;margin:0 0 
 a.store:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--k)}
 .store.soon{background:var(--card);color:var(--ink);cursor:default}
 .note{margin:12px 0 0;font-size:14px;color:var(--muted)}
+.invite{max-width:1040px;margin:20px auto 0;padding:0 max(16px,4vw)}.invite div{background:var(--lemon);color:var(--lemon-ink);border:2px solid var(--k);border-radius:14px;box-shadow:3px 3px 0 var(--k);padding:14px 18px}.invite b.code{font:400 22px/1 Bungee,sans-serif;letter-spacing:.08em;background:#fff;border:2px solid var(--k);border-radius:8px;padding:4px 10px;margin:0 4px;display:inline-block}
 section{max-width:1040px;margin:0 auto;padding:28px max(16px,4vw)}
 h2{font:400 clamp(24px,4vw,32px)/1.15 Bungee,'Arial Black',sans-serif;margin:0 0 18px}
 .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
@@ -189,6 +190,8 @@ def land_page(title, desc, body, extra_head=""):
 
 hero_svg = open('img/hero.svg').read().strip()
 landing = f"""<main>
+<div class="invite" id="invite" hidden><div><b>You've been invited to a game!</b> Get Lemon Lyfe, tap <b>Join Game</b>, then <b>Have an invite code?</b> and enter <b class="code" id="invite-code"></b></div></div>
+<script>(function(){{var c=(new URLSearchParams(location.search).get('g')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);if(c.length<4)return;document.getElementById('invite-code').textContent=c;document.getElementById('invite').hidden=false}})();</script>
 <div class="hero"><div class="art">{hero_svg}</div>
 <div><h1>Lemon Lyfe</h1><p class="tag">Life gave you lemons. Who's got the juice?</p>
 <p class="lede">A multiplayer strategy game for your phone. Pick a crew of neighbourhood kids, set up lemonade stands on street corners, and out-hustle the other crews for the whole block.</p>

@@ -210,7 +210,7 @@ window.LL=(()=>{
             ${fav?`<div class="stfav">${G.av(fav[0],40)}<div><span class="small muted">Favourite boss</span><b>${esc((G.boss(fav[0])||{}).name||fav[0])}</b><span class="small muted">${fav[1]} game${fav[1]>1?'s':''}</span></div></div>`:''}
             ${stats.recent&&stats.recent.length?`<h3 class="sthead">Recent games</h3><ul class="strecent">${stats.recent.map(r=>`<li>${G.av(r.char,28)}<span class="${r.won?'ok':''}"><b>${r.won?'Won':ord(r.rank)+' of '+r.of}</b>${r.conceded?' · conceded':''}</span><span class="small muted">${r.mode==='lcs'?'Last Crew':G.len[r.len]||'Points'} · ${new Date(r.endedAt).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span></li>`).join('')}</ul>`:''}`}
           <h3 class="sthead">Sign-in</h3>${acctHTML(true)}
-          <p class="small muted acctlinks"><a href="https://beta.playlemonlyfe.com/privacy" target="_blank" rel="noopener">Privacy policy</a> · <a href="https://beta.playlemonlyfe.com/terms" target="_blank" rel="noopener">Terms of use</a> · <a href="https://beta.playlemonlyfe.com/support" target="_blank" rel="noopener">Support</a>${ads.lastErr()?' · <span class="muted">Ad problem: '+esc(ads.lastErr())+'</span>':''}${ads.privacyNeeded()?' · <a href="#" data-ll="acct-adprivacy">Ad privacy choices</a>':''}</p></div>`};
+          <p class="small muted acctlinks"><a href="https://playlemonlyfe.com/privacy" target="_blank" rel="noopener">Privacy policy</a> · <a href="https://playlemonlyfe.com/terms" target="_blank" rel="noopener">Terms of use</a> · <a href="https://playlemonlyfe.com/support" target="_blank" rel="noopener">Support</a>${ads.lastErr()?' · <span class="muted">Ad problem: '+esc(ads.lastErr())+'</span>':''}${ads.privacyNeeded()?' · <a href="#" data-ll="acct-adprivacy">Ad privacy choices</a>':''}</p></div>`};
       draw();
       const onClick=async e=>{const b=e.target.closest('[data-ll]');if(!b||!app.contains(b))return;const a=b.dataset.ll;if(/^acct-/.test(a))return;
         if(a==='tt-menu'){page='menu';msg='';return draw()}
@@ -261,13 +261,16 @@ window.LL=(()=>{
     else if(a==='acct-del-yes'&&acctDel!=='busy'){acctDel='busy';acctRedraw();try{await acct.deleteAccount()}catch(x){acctDel=true;acctMsg="Couldn't delete your account. Check your connection and try again.";acctRedraw()}}},true);
 
   /* ---------- invite box shown in the lobby ---------- */
-  let copied=0;
-  document.addEventListener('click',async e=>{const b=e.target.closest('[data-ll="share"],[data-ll="switch"]');if(!b)return;
-    if(b.dataset.ll==='switch'){location.href=location.pathname+(MOCK?'?mock=1':'');return}
-    const url=linkFor(code),text=`Join my Lemon Lyfe game! Code ${code}`;
-    if(navigator.share){try{await navigator.share({title:'Lemon Lyfe',text,url});return}catch(x){if(x&&x.name==='AbortError')return}}
-    try{await navigator.clipboard.writeText(url);copied=Date.now();b.textContent='Link copied!';setTimeout(()=>{b.textContent='Invite friends'},2200)}
-    catch(x){prompt('Copy this link and send it to your friends:',url)}});
+  document.addEventListener('click',e=>{const b=e.target.closest('[data-ll="switch"]');if(!b)return;location.href=location.pathname+(MOCK?'?mock=1':'')});
+  /* Invite friends: the phone's share sheet with the game code and a link to the website, which shows
+     the code and the store button (playlemonlyfe.com/?g=CODE). Returns 'shared', 'cancel', 'copied' or 'fail'. */
+  const SITE='https://playlemonlyfe.com';
+  async function invite(){const c=code;if(!c)return'fail';
+    const url=SITE+'/?g='+c,text=`Join my Lemon Lyfe game! Get the app, tap Join Game, then "Have an invite code?" and enter ${c}`;
+    const C=window.Capacitor,native=!!(C&&C.isNativePlatform&&C.isNativePlatform());
+    if(native){try{const S=C.Plugins&&C.Plugins.Share||C.registerPlugin('Share');await S.share({title:'Lemon Lyfe',text,url,dialogTitle:'Invite friends'});return'shared'}catch(x){if(/cancel/i.test(String(x&&x.message||x)))return'cancel'}}
+    else if(navigator.share){try{await navigator.share({title:'Lemon Lyfe',text,url});return'shared'}catch(x){if(x&&x.name==='AbortError')return'cancel'}}
+    try{await navigator.clipboard.writeText(text+'\n'+url);return'copied'}catch(x){return'fail'}}
   const inviteHTML=()=>code?`<div class="llswitch"><button class="linkbtn small" data-ll="switch">Switch game</button></div>`:'';
 
   const css=document.createElement('style');
@@ -340,5 +343,5 @@ window.LL=(()=>{
   const leave=()=>{try{localStorage.removeItem(LAST)}catch(e){}location.href=location.pathname+(MOCK?'?mock=1':'')};
   /* Ask for ad consent (EU/UK) soon after the app opens, not in the middle of a game. */
   if(ads.available())setTimeout(()=>ads.start(),1500);
-  return{connect,fail,inviteHTML,leave,tester:()=>testerP,code:()=>code,account:()=>acct,acctHTML,nick:()=>LL_NICK,ads};
+  return{connect,fail,inviteHTML,invite,leave,tester:()=>testerP,code:()=>code,account:()=>acct,acctHTML,nick:()=>LL_NICK,ads};
 })();

@@ -18,6 +18,8 @@ the policy pages and `app-ads.txt`; it no longer runs the game.
   all written by `python3 site-pages-build.py`. Edit the text there, not in the HTML files.
 - When the Google Play listing is live, put its link in `PLAY_URL` in `site-pages-build.py` and rerun it.
 - `img/hero.svg` is the title-screen art taken from the game; `img/board.webp` is a picture of the board.
+- The site lives at https://playlemonlyfe.com (`CNAME`). In-app invites share `playlemonlyfe.com/?g=CODE`; the landing page shows that
+  code with steps to join.
 - `version.txt` stays at `000000000000`: phones that still have the old web game open see a new version and reload
   onto the landing page.
 
