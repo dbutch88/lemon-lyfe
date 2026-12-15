@@ -1,6 +1,7 @@
 """Build the standalone (Firebase-backed) Lemon Lyfe site from the Claude artifact source.
 Usage: python3 build_standalone.py [firebase_config.json]
-Writes standalone/index.html. The artifact source stays untouched."""
+Writes build/game.html (not committed), which the Android app packages. The artifact source stays untouched.
+The website no longer serves the game: playlemonlyfe.com is a landing page (site-pages-build.py)."""
 import sys, os, json
 D = os.path.dirname(os.path.abspath(__file__))
 src = open(os.path.join(D, 'sugar-corners.html')).read()
@@ -54,6 +55,7 @@ vcheck = ("<script>(function(){var V='%s';if(/[?&]mock/.test(location.search)||l
   "if(!/^[0-9a-f]{12}$/.test(t)||t===V)return;var k='ll-vr-'+t;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');"
   "var u=new URL(location.href);u.searchParams.set('v',t);location.replace(u.href)}).catch(function(){})}catch(e){}})();</script>") % ver
 out = head.replace('</head>', vcheck + '</head>') + body
-open(os.path.join(D, '..', 'index.html'), 'w').write(out)  # writes the site's index.html
-open(os.path.join(D, '..', 'version.txt'), 'w').write(ver + '\n')
+OUT = os.path.join(D, '..', 'build')
+os.makedirs(OUT, exist_ok=True)
+open(os.path.join(OUT, 'game.html'), 'w').write(out)  # the app copies this in (app/scripts/copy-web.js)
 print('ok', len(out)//1024, 'KB', 'config' if cfg != 'null' else 'NO CONFIG (test backend only)')

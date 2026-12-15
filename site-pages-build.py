@@ -17,13 +17,13 @@ def page(slug, title, desc, body):
 <title>{title} · Lemon Lyfe</title><meta name="description" content="{desc}">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Atkinson+Hyperlegible:wght@400;700&display=swap">{STYLE}</head>
 <body><header><a href="/">🍋 Lemon Lyfe</a></header><main>{body}
-<nav class="foot"><a href="/">Play Lemon Lyfe</a><a href="/privacy">Privacy policy</a><a href="/terms">Terms of use</a><a href="/support">Support</a><a href="/delete-account">Delete your account</a></nav></main></body></html>"""
+<nav class="foot"><a href="/">Home</a><a href="/privacy">Privacy policy</a><a href="/terms">Terms of use</a><a href="/support">Support</a><a href="/delete-account">Delete your account</a></nav></main></body></html>"""
 
 EFF = "December 15, 2026"
 MAIL = '<a href="mailto:support@playlemonlyfe.com">support@playlemonlyfe.com</a>'
 
 privacy = f"""<h1>Privacy policy</h1><p class="meta">Effective {EFF}</p>
-<p>Lemon Lyfe ("we", "us") is a game made in Canada. This policy explains what information the Lemon Lyfe app and website (beta.playlemonlyfe.com) collect, why, and the choices you have. Questions: {MAIL}.</p>
+<p>Lemon Lyfe ("we", "us") is a game made in Canada. This policy explains what information the Lemon Lyfe app and its website collect, why, and the choices you have. Questions: {MAIL}.</p>
 
 <h2>What we collect</h2>
 <table><tr><th>Information</th><th>When</th><th>Why</th></tr>
@@ -63,7 +63,7 @@ privacy = f"""<h1>Privacy policy</h1><p class="meta">Effective {EFF}</p>
 <p>If this policy changes, we'll update the date at the top and, for important changes, tell players in the game.</p>"""
 
 terms = f"""<h1>Terms of use</h1><p class="meta">Effective {EFF}</p>
-<p>These terms apply when you play Lemon Lyfe, in the app or on beta.playlemonlyfe.com. Lemon Lyfe ("we", "us") is made in Canada. By playing, you agree to these terms and to our <a href="/privacy">privacy policy</a>.</p>
+<p>These terms apply when you play Lemon Lyfe. Lemon Lyfe ("we", "us") is made in Canada. By playing, you agree to these terms and to our <a href="/privacy">privacy policy</a>.</p>
 
 <h2>1. Who can play</h2>
 <p>You must be at least 13 years old. If you're under the age of majority where you live, a parent or guardian should review these terms with you.</p>
@@ -102,7 +102,7 @@ terms = f"""<h1>Terms of use</h1><p class="meta">Effective {EFF}</p>
 <p>{MAIL}</p>"""
 
 support = f"""<h1>Support</h1><p class="meta">Help with Lemon Lyfe</p>
-<div class="card"><b>Email us:</b> {MAIL}<br>Tell us what happened, what you expected, and your phone or browser. We usually reply within a few days.</div>
+<div class="card"><b>Email us:</b> {MAIL}<br>Tell us what happened, what you expected, and what phone you have. We usually reply within a few days.</div>
 <h2>Common questions</h2>
 <p><b>How do I learn to play?</b><br>Tap <b>Tutorial</b> on the main menu for a guided game, or <b>How to Play</b> for the rules.</p>
 <p><b>How do I play with friends?</b><br>Start a <b>New Game</b>. Open games show up in <b>Join Game</b> for anyone to join. For a private game, choose <b>Invite only</b> under Advanced Settings and send your friends the invite code from the lobby.</p>
@@ -127,4 +127,93 @@ delete = f"""<h1>Delete your account</h1><p class="meta">Lemon Lyfe</p>
 
 for slug,title,desc,body in [('privacy','Privacy policy','How Lemon Lyfe collects, uses and protects your information.',privacy),('terms','Terms of use','The terms for playing Lemon Lyfe.',terms),('support','Support','Help and contact for Lemon Lyfe.',support),('delete-account','Delete your account','How to delete your Lemon Lyfe account and data.',delete)]:
     open(f'{slug}.html','w').write(page(slug,title,desc,body))
+
+# ---------- Landing page (index.html) and 404 ----------
+# Set PLAY_URL to the Google Play listing once the app is live; the button then becomes a real link.
+PLAY_URL = ""
+IOS_NOTE = "iPhone version coming later."
+FAVICON = "data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%3Crect%20x=%222%22%20y=%222%22%20width=%2260%22%20height=%2260%22%20rx=%2214%22%20fill=%22%23f7d538%22%20stroke=%22%232e2600%22%20stroke-width=%224%22/%3E%3Cg%20transform=%22translate%2832%2032%29%22%20stroke=%22%232e2600%22%20fill=%22none%22%3E%3Ccircle%20r=%2222%22%20fill=%22%23fff6c2%22%20stroke-width=%224%22/%3E%3Ccircle%20r=%2215%22%20stroke-width=%222.5%22/%3E%3Cpath%20d=%22M0-15V15M-15%200H15M-10.6-10.6L10.6%2010.6M10.6-10.6L-10.6%2010.6%22%20stroke-width=%222.5%22/%3E%3C/g%3E%3C/svg%3E"
+LEMON = '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#fff6c2" stroke="currentColor" stroke-width="1.6"/><circle cx="10" cy="10" r="6.2" fill="none" stroke="currentColor" stroke-width="1"/><path d="M10 3.8V16.2M3.8 10H16.2M5.6 5.6L14.4 14.4M14.4 5.6L5.6 14.4" stroke="currentColor" stroke-width="1"/></svg>'
+PLAY_ICON = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 3.5v17l14-8.5z" fill="currentColor"/></svg>'
+LAND_STYLE = """<style>
+:root{color-scheme:light dark;--bg:#f1f5ea;--card:#fff;--ink:#1f2a22;--muted:#5b685d;--line:#d8e0d0;--lemon:#f7d538;--lemon-ink:#2e2600;--green:#1f6b46;--k:#141414}
+@media (prefers-color-scheme:dark){:root{--bg:#151a16;--card:#1e2420;--ink:#e9eee6;--muted:#a0ab9f;--line:#313a33}}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 'Atkinson Hyperlegible',system-ui,sans-serif}
+a{color:inherit}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px max(16px,5vw);background:var(--card);border-bottom:1px solid var(--line)}
+.brand{display:inline-flex;align-items:center;gap:7px;font:400 16px/1 Bungee,'Arial Black',sans-serif;letter-spacing:.02em;background:var(--lemon);color:var(--lemon-ink);padding:6px 12px 5px 9px;border-radius:8px;border:2px solid var(--lemon-ink);box-shadow:2px 2px 0 var(--lemon-ink);text-decoration:none}
+.top nav{display:flex;gap:18px;font-weight:700;font-size:15px}.top nav a{text-decoration:none;color:var(--muted)}.top nav a:hover{color:var(--ink)}
+.hero{max-width:1040px;margin:0 auto;padding:36px max(16px,4vw) 24px;display:grid;grid-template-columns:1.05fr 1fr;gap:28px;align-items:center}
+.hero .art svg{width:100%;height:auto;display:block}.store svg{flex:none}
+h1{font:400 clamp(40px,6.4vw,64px)/1 Bungee,'Arial Black',sans-serif;margin:0 0 10px;color:var(--lemon);-webkit-text-stroke:2px var(--k);paint-order:stroke fill;text-shadow:4px 4px 0 var(--k);letter-spacing:.02em}
+.tag{font-weight:700;font-size:clamp(19px,2.6vw,23px);margin:0 0 12px}
+.lede{color:var(--muted);margin:0 0 22px;max-width:34em}
+.store{display:inline-flex;align-items:center;gap:12px;font:400 17px/1.1 Bungee,'Arial Black',sans-serif;letter-spacing:.02em;text-decoration:none;color:var(--lemon-ink);background:var(--lemon);border:2px solid var(--k);border-radius:12px;padding:14px 22px;box-shadow:4px 4px 0 var(--k)}
+.store small{display:block;font:700 12px/1.2 'Atkinson Hyperlegible',sans-serif;letter-spacing:.04em;text-transform:uppercase;opacity:.8}
+a.store:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--k)}
+.store.soon{background:var(--card);color:var(--ink);cursor:default}
+.note{margin:12px 0 0;font-size:14px;color:var(--muted)}
+section{max-width:1040px;margin:0 auto;padding:28px max(16px,4vw)}
+h2{font:400 clamp(24px,4vw,32px)/1.15 Bungee,'Arial Black',sans-serif;margin:0 0 18px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.card{background:var(--card);border:2px solid var(--k);border-radius:14px;padding:18px 20px;box-shadow:3px 3px 0 var(--k)}
+.card h3{margin:0 0 6px;font-size:19px}.card p{margin:0;color:var(--muted)}
+.card .n{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--lemon);color:var(--lemon-ink);border:2px solid var(--k);font:400 16px/1 Bungee,sans-serif;margin-bottom:10px}
+.board{display:grid;grid-template-columns:1.2fr 1fr;gap:28px;align-items:center}
+.board img{width:100%;height:auto;border-radius:16px;border:2px solid var(--k);box-shadow:4px 4px 0 var(--k);background:#c3e0a2}
+.board ul{margin:0;padding-left:20px}.board li{margin:8px 0}
+.cta{text-align:center;background:var(--green);color:#fff;border-radius:18px;padding:32px 20px;border:2px solid var(--k);box-shadow:4px 4px 0 var(--k)}
+.cta h2{color:#fff}.cta .note{color:#d7e8dc}
+footer{max-width:1040px;margin:20px auto 0;padding:20px max(16px,4vw) 40px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px;color:var(--muted);align-items:center}
+footer .sp{flex:1}
+@media (max-width:760px){.hero,.board{grid-template-columns:1fr}.hero{padding-top:20px;text-align:center}.hero .lede{margin-left:auto;margin-right:auto}.cards{grid-template-columns:1fr}.top nav{display:none}}
+@media (prefers-reduced-motion:no-preference){.hero .art svg{animation:pop .5s ease-out both}@keyframes pop{from{transform:scale(.96);opacity:0}}}
+</style>"""
+
+def store_button():
+    if PLAY_URL:
+        return f'<a class="store" href="{PLAY_URL}" rel="noopener">{PLAY_ICON}<span><small>Get it on</small>Google Play</span></a>'
+    return f'<span class="store soon" role="note">{PLAY_ICON}<span><small>Coming soon to</small>Google Play</span></span>'
+
+FOOT = """<footer><span>© 2026 Lemon Lyfe · Made in Canada</span><span class="sp"></span><a href="/privacy">Privacy policy</a><a href="/terms">Terms of use</a><a href="/support">Support</a><a href="/delete-account">Delete your account</a></footer>"""
+
+def land_page(title, desc, body, extra_head=""):
+    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{title}</title><meta name="description" content="{desc}"><meta name="theme-color" content="#f7d538">
+<meta property="og:title" content="{title}"><meta property="og:description" content="{desc}"><meta property="og:type" content="website">{extra_head}
+<link rel="icon" href="{FAVICON}">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Atkinson+Hyperlegible:wght@400;700&display=swap">{LAND_STYLE}</head>
+<body><div class="top"><a class="brand" href="/">{LEMON}LEMON LYFE</a><nav><a href="#how">How it plays</a><a href="/support">Support</a></nav></div>
+{body}
+{FOOT}</body></html>"""
+
+hero_svg = open('img/hero.svg').read().strip()
+landing = f"""<main>
+<div class="hero"><div class="art">{hero_svg}</div>
+<div><h1>Lemon Lyfe</h1><p class="tag">Life gave you lemons. Who's got the juice?</p>
+<p class="lede">A multiplayer strategy game for your phone. Pick a crew of neighbourhood kids, set up lemonade stands on street corners, and out-hustle the other crews for the whole block.</p>
+{store_button()}<p class="note">Free to play. {IOS_NOTE}</p></div></div>
+
+<section id="how"><h2>How it plays</h2><div class="cards">
+<div class="card"><span class="n">1</span><h3>Pick your crew</h3><p>Choose one of six crew bosses, each with their own style, and take your first corners on the board.</p></div>
+<div class="card"><span class="n">2</span><h3>Make your moves</h3><p>Place recruits, sell lemonade, buy supplies and plan your attacks. Everyone sends their orders at the same time, so nobody waits on anybody.</p></div>
+<div class="card"><span class="n">3</span><h3>Watch the night play out</h3><p>When the turn ends, the night plays out on the board: stands make cash, crews clash and corners change hands. First to the target score wins.</p></div>
+</div></section>
+
+<section><div class="board"><img src="/img/board.webp" width="716" height="568" alt="The game board: a neighbourhood of streets, with each crew's corners marked in its colour" loading="lazy">
+<div><h2>Your block. Your rules.</h2><ul>
+<li><b>Play with friends</b> in open games or invite-only ones.</li>
+<li><b>Play at your own pace.</b> Turns can last minutes or a whole day.</li>
+<li><b>Practice first</b> with a 5-minute tutorial against the computer.</li>
+<li><b>Sign in with Google</b> to keep your games on a new phone, or just play as a guest.</li></ul></div></div></section>
+
+<section><div class="cta"><h2>Run the corner</h2>{store_button()}<p class="note">{IOS_NOTE} Questions? <a href="mailto:support@playlemonlyfe.com">support@playlemonlyfe.com</a></p></div></section>
+</main>"""
+open('index.html','w').write(land_page("Lemon Lyfe: kid crews, lemonade stands and turf wars",
+    "Lemon Lyfe is a multiplayer strategy game for your phone. Build a kid crew, run lemonade stands and take over the block. Coming soon to Google Play.", landing))
+
+notfound = """<main><section style="text-align:center;padding:60px 20px"><h1>Oops</h1><p class="tag">That page isn't on our block.</p>
+<p class="lede" style="margin:0 auto 22px">Lemon Lyfe is moving to phones, so the game no longer runs on this website.</p>
+<a class="store" href="/"><span>Go to the home page</span></a></section></main>"""
+open('404.html','w').write(land_page("Page not found · Lemon Lyfe", "Page not found.", notfound))
 print('written')

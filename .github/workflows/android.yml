@@ -5,7 +5,7 @@ name: Android build
 on:
   push:
     branches: [main]
-    paths: ['index.html', 'app/**', '.github/workflows/android.yml']
+    paths: ['src/**', 'app/**', '.github/workflows/android.yml']
   workflow_dispatch:
 jobs:
   build:
@@ -16,7 +16,7 @@ jobs:
         with: { node-version: 24 }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
-      - name: Install and copy the game into the app
+      - name: Build the game and copy it into the app
         working-directory: app
         run: |
           npm ci
