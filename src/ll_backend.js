@@ -26,12 +26,14 @@ window.LL=(()=>{
   const ads=(()=>{let ready=null,privacy=false,lastErr='';const note=(w,e)=>{lastErr=w+': '+String(e&&(e.message||e.code)||e).slice(0,140);console.warn('ads',lastErr)};
     const P=()=>{const C=window.Capacitor;if(!C||!C.isNativePlatform||!C.isNativePlatform())return null;return C.Plugins&&C.Plugins.AdMob||null};
     function start(){if(ready)return ready;const A=P();ready=(async()=>{if(!A)return false;
+      /* Wait for the age check. Under-13s never get here (they can't play); 13 to 15 are tagged as under the age of consent. */
+      const young=(await ageP)!=='16';
       /* Ask about consent first (EU/UK). If Google's consent service can't answer (it often can't for test IDs),
          carry on: outside the EU/UK no consent form is needed. */
-      try{let ci=await A.requestConsentInfo();if(ci.isConsentFormAvailable&&ci.status==='REQUIRED')ci=await A.showConsentForm();
+      try{let ci=await A.requestConsentInfo({tagForUnderAgeOfConsent:young});if(ci.isConsentFormAvailable&&ci.status==='REQUIRED')ci=await A.showConsentForm();
         privacy=ci.privacyOptionsRequirementStatus==='REQUIRED';if(!ci.canRequestAds){note('consent','ads not allowed yet');return false}}
       catch(e){note('consent check',e)}
-      try{await A.initialize({maxAdContentRating:'Teen'});return true}catch(e){note('start',e);return false}})();return ready}
+      try{await A.initialize({maxAdContentRating:'Teen',tagForUnderAgeOfConsent:young});return true}catch(e){note('start',e);return false}})();return ready}
     /* Wait for the first of these events (or a time limit, so a stuck ad can never trap the player). */
     function once(A,evs,ms){const hs=[];return new Promise(res=>{let done=false;const fin=v=>{if(done)return;done=true;hs.forEach(h=>{try{h.remove()}catch(e){}});res(v)};
       evs.forEach(([n,v])=>Promise.resolve(A.addListener(n,()=>fin(v))).then(h=>{if(done)h.remove();else hs.push(h)}));setTimeout(()=>fin('timeout'),ms)})}
@@ -294,6 +296,9 @@ window.LL=(()=>{
   .ttbtn.go{background:var(--lemon,#f7d538)}.ttbtn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #141414}
   .ttbtn:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
   @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .ttbtn:not(.go){background:#2a312c;color:var(--ink)}}
+  .agebox{width:100%;max-width:360px;display:flex;flex-direction:column;gap:10px;text-align:center}.agebox h2{margin:2px 0}.agebox p{margin:0}.agebox a{color:inherit}
+  .agesel{display:grid;grid-template-columns:1.4fr .8fr 1fr;gap:6px;text-align:left}.agesel label{display:flex;flex-direction:column;gap:2px}.agesel .small{font-weight:700;color:var(--muted)}
+  .agesel select{font:inherit;font-size:16px;min-height:44px;padding:6px 8px;border:2px solid var(--line,#ccc);border-radius:10px;background:var(--surface,#fff);color:var(--ink,#111)}
   .ttback{align-self:flex-start}.acctlinks{text-align:center;margin-top:12px}.acctlinks a{color:inherit}
   .jhead{display:flex;align-items:center;justify-content:space-between;gap:8px}.jfbtn{align-self:flex-start}.jfbtn.on{border-color:var(--lemon-ink);background:color-mix(in srgb,var(--lemon) 30%,var(--surface))}
   .jfbox{display:flex;flex-direction:column;gap:8px;padding:10px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg)}
@@ -322,11 +327,51 @@ window.LL=(()=>{
   @keyframes ttbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}`;
   document.head.appendChild(css);
 
+
+  /* ---------- age check: asked once per device, before anything else ----------
+     A neutral birthdate screen (nothing hints at the right answer). Lemon Lyfe is for 13 and up.
+     The birthdate itself is never saved or sent anywhere. This device keeps only the result in 'll-age':
+     '16' = 16 or older, '13' = 13 to 15 (ads are tagged as under the EU/UK age of consent, so no personalised ads),
+     'u13:YYYY-MM' = under 13, blocked until that month (the month they turn 13). Under-13s never get a guest account. */
+  const AGE='ll-age';
+  const ageBand=()=>{const v=store.get(AGE)||'';if(v==='16'||v==='13')return v;const m=v.match(/^u13:(\d{4})-(\d{2})$/);if(m){const d=new Date();if(d.getFullYear()*12+d.getMonth()>=(+m[1])*12+(+m[2])-1){store.set(AGE,'13');return'13'}return'u13'}return null};
+  let ageDone;const ageP=new Promise(r=>ageDone=r);
+  const ageYears=(y,m,d)=>{const t=new Date();let a=t.getFullYear()-y;if(t.getMonth()+1<m||(t.getMonth()+1===m&&t.getDate()<d))a--;return a};
+  const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  function ageGate(){
+    const app=document.getElementById('app');
+    const blocked=()=>{app.classList.add('ttapp');app.innerHTML=`<div class="ttwrap agewrap"><div class="tthero">${window.titleHero?window.titleHero():''}</div><h1 class="tttitle">Lemon Lyfe</h1>
+      <div class="panel llland agebox"><h2>Sorry!</h2><p>Lemon Lyfe is for players 13 and older, so you can't play it yet.</p><p class="small muted">Come back when you're 13. <a href="https://playlemonlyfe.com/privacy" target="_blank" rel="noopener">Privacy policy</a></p></div></div>`};
+    if(ageBand()==='u13'){blocked();return new Promise(()=>{})}
+    if(ageBand())return Promise.resolve();
+    return new Promise(resolve=>{
+      const y0=new Date().getFullYear(),opt=(v,t)=>`<option value="${v}">${t}</option>`;let msg='';
+      const draw=()=>{app.classList.add('ttapp');app.innerHTML=`<div class="ttwrap agewrap"><div class="tthero">${window.titleHero?window.titleHero():''}</div><h1 class="tttitle">Lemon Lyfe</h1>
+        <form class="panel llland agebox" id="ll-ageform" novalidate><h2>When were you born?</h2>
+          <div class="agesel">
+            <label><span class="small">Month</span><select id="ll-am" required>${opt('','Month')}${MONTHS.map((n,i)=>opt(i+1,n)).join('')}</select></label>
+            <label><span class="small">Day</span><select id="ll-ad" required>${opt('','Day')}${Array.from({length:31},(_,i)=>opt(i+1,i+1)).join('')}</select></label>
+            <label><span class="small">Year</span><select id="ll-ay" required>${opt('','Year')}${Array.from({length:101},(_,i)=>opt(y0-i,y0-i)).join('')}</select></label>
+          </div>
+          ${msg?`<p class="llmsg" role="alert">${esc(msg)}</p>`:''}
+          <button class="ttbtn go" type="submit">Continue</button>
+          <p class="small muted">We only use this to check you can play and to choose suitable ads. Your birthdate isn't saved. <a href="https://playlemonlyfe.com/privacy" target="_blank" rel="noopener">Privacy policy</a></p>
+        </form></div>`;
+        document.getElementById('ll-ageform').addEventListener('submit',e=>{e.preventDefault();
+          const g=id=>+document.getElementById(id).value,m=g('ll-am'),d=g('ll-ad'),y=g('ll-ay');
+          if(!m||!d||!y){msg='Pick your month, day and year of birth.';return draw()}
+          const dt=new Date(y,m-1,d);if(dt.getMonth()!==m-1||dt>new Date()){msg="That date doesn't look right. Check it and try again.";return draw()}
+          const a=ageYears(y,m,d);
+          if(a<13){const t=new Date(y+13,m-1,1);store.set(AGE,`u13:${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}`);blocked();return}
+          store.set(AGE,a>=16?'16':'13');app.classList.remove('ttapp');resolve()})};
+      draw()})}
+
   /* ---------- testers: see the test controls ----------
      A tester has a testers/<player id> record (added by hand in the Firebase console), or an access code from the old beta. */
   const ACC='ll-access';let testerDone;const testerP=new Promise(r=>testerDone=r);
 
   async function connect(){
+    await ageGate();ageDone(ageBand());
     raw=MOCK?mockRaw():await firebaseRaw();
     (raw.testerInfo?raw.testerInfo():Promise.resolve({flag:false,k:store.get(ACC)})).then(testerDone,()=>testerDone({flag:false,k:null}));
     try{LL_NICK=await raw.myNick()}catch(e){}
