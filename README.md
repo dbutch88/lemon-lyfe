@@ -2,11 +2,26 @@
 
 Kid crews, lemonade stands and turf wars. A multiplayer, phone-first strategy game.
 
-**Play:** https://beta.playlemonlyfe.com
+Lemon Lyfe is a phone app (Android first, iPhone later). The website is a landing page with links to the stores,
+the policy pages and `app-ads.txt`; it no longer runs the game.
 
-- `index.html` is the whole game (built file; don't edit by hand).
+## The game
+
 - `src/sugar-corners.html` is the game source, `src/ll_backend.js` connects it to Firebase.
-- Rebuild with `cd src && python3 build_standalone.py firebase_config.json`.
+- Build with `python3 src/build_standalone.py src/firebase_config.json`. It writes `build/game.html` (not committed).
+- The Android app (`app/`) runs that build for you: `cd app && npm run web` builds the game and copies it into the app.
+  GitHub Actions does the same on every push to `main` that touches `src/` or `app/`.
+
+## The website
+
+- `index.html` (landing page), `404.html`, `privacy.html`, `terms.html`, `support.html` and `delete-account.html` are
+  all written by `python3 site-pages-build.py`. Edit the text there, not in the HTML files.
+- When the Google Play listing is live, put its link in `PLAY_URL` in `site-pages-build.py` and rerun it.
+- `img/hero.svg` is the title-screen art taken from the game; `img/board.webp` is a picture of the board.
+- The site lives at https://playlemonlyfe.com (`CNAME`). In-app invites share `playlemonlyfe.com/?g=CODE`; the landing page shows that
+  code with steps to join.
+- `version.txt` stays at `000000000000`: phones that still have the old web game open see a new version and reload
+  onto the landing page.
 
 ## Server (Firebase Cloud Functions)
 

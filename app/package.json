@@ -4,14 +4,15 @@
   "version": "0.1.0",
   "description": "Lemon Lyfe for Android and iPhone: the website game wrapped as an app with Capacitor.",
   "scripts": {
-    "web": "node scripts/copy-web.js",
+    "web": "python3 ../src/build_standalone.py ../src/firebase_config.json && node scripts/copy-web.js",
     "sync": "npm run web && npx cap sync android"
   },
   "dependencies": {
     "@capacitor-community/admob": "^9.0.0",
     "@capacitor-firebase/authentication": "^8.7.0",
     "@capacitor/android": "9.2.0",
-    "@capacitor/core": "9.2.0"
+    "@capacitor/core": "9.2.0",
+    "@capacitor/share": "^9.0.2"
   },
   "devDependencies": {
     "@capacitor/assets": "4.0.0",
