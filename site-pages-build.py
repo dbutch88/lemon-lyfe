@@ -194,26 +194,26 @@ landing = f"""<main>
 <script>(function(){{var c=(new URLSearchParams(location.search).get('g')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);if(c.length<4)return;document.getElementById('invite-code').textContent=c;document.getElementById('invite').hidden=false}})();</script>
 <div class="hero"><div class="art">{hero_svg}</div>
 <div><h1>Lemon Lyfe</h1><p class="tag">Life gave you lemons. Who's got the juice?</p>
-<p class="lede">A multiplayer strategy game for your phone. Pick a crew of neighbourhood kids, set up lemonade stands on street corners, and out-hustle the other crews for the whole block.</p>
+<p class="lede">Build your crew, run lemonade stands, and take over the block.</p>
 {store_button()}<p class="note">Free to play. {IOS_NOTE}</p></div></div>
 
 <section id="how"><h2>How it plays</h2><div class="cards">
-<div class="card"><span class="n">1</span><h3>Pick your crew</h3><p>Choose one of six crew bosses, each with their own style, and take your first corners on the board.</p></div>
-<div class="card"><span class="n">2</span><h3>Make your moves</h3><p>Place recruits, sell lemonade, buy supplies and plan your attacks. Everyone sends their orders at the same time, so nobody waits on anybody.</p></div>
-<div class="card"><span class="n">3</span><h3>Watch the night play out</h3><p>When the turn ends, the night plays out on the board: stands make cash, crews clash and corners change hands. First to the target score wins.</p></div>
+<div class="card"><span class="n">1</span><h3>Mark your territory</h3><p>Choose one of six crew bosses and place your recruits on neighbourhood corners.</p></div>
+<div class="card"><span class="n">2</span><h3>Make your moves</h3><p>Sell lemonade, make money, and fight other crews for corners. More corners means more lemonade. And more lemonade means more cash.</p></div>
+<div class="card"><span class="n">3</span><h3>Run the block</h3><p>Buy upgrades, sabotage other crews, form alliances, and do whatever it takes to come out on top.</p></div>
 </div></section>
 
-<section><div class="board"><img src="/img/board.webp" width="716" height="568" alt="The game board: a neighbourhood of streets, with each crew's corners marked in its colour" loading="lazy">
+<section><div class="board"><img src="/img/board.webp" width="716" height="568" alt="The game board: a neighbourhood of streets, with each crew's corners marked in its colour." loading="lazy">
 <div><h2>Your block. Your rules.</h2><ul>
-<li><b>Play with friends</b> in open games or invite-only ones.</li>
+<li><b>Play with humans or computers</b> in open games or challenge your friends via private invite.</li>
 <li><b>Play at your own pace.</b> Turns can last minutes or a whole day.</li>
 <li><b>Practice first</b> with a 5-minute tutorial against the computer.</li>
-<li><b>Sign in with Google</b> to keep your games on a new phone, or just play as a guest.</li></ul></div></div></section>
+<li><b>Sign in with Google</b> to track your cred or just play as a guest.</li></ul></div></div></section>
 
 <section><div class="cta"><h2>Run the corner</h2>{store_button()}<p class="note">{IOS_NOTE} Questions? <a href="mailto:support@playlemonlyfe.com">support@playlemonlyfe.com</a></p></div></section>
 </main>"""
 open('index.html','w').write(land_page("Lemon Lyfe: kid crews, lemonade stands and turf wars",
-    "Lemon Lyfe is a multiplayer strategy game for your phone. Build a kid crew, run lemonade stands and take over the block. Coming soon to Google Play.", landing))
+    "Build your crew, run lemonade stands, and take over the block. Coming soon to Google Play.", landing))
 
 notfound = """<main><section style="text-align:center;padding:60px 20px"><h1>Oops</h1><p class="tag">That page isn't on our block.</p>
 <p class="lede" style="margin:0 auto 22px">Lemon Lyfe is moving to phones, so the game no longer runs on this website.</p>
