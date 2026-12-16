@@ -23,7 +23,7 @@ EFF = "December 15, 2026"
 MAIL = '<a href="mailto:support@playlemonlyfe.com">support@playlemonlyfe.com</a>'
 
 privacy = f"""<h1>Privacy policy</h1><p class="meta">Effective {EFF}</p>
-<p>Lemon Lyfe ("we", "us") is a game made in Canada. This policy explains what information the Lemon Lyfe app and its website collect, why, and the choices you have. Questions: {MAIL}.</p>
+<p>Lemon Lyfe ("we", "us"), listed on Google Play under the developer name lemonlyfe, is a game made in Canada. This policy explains what information the Lemon Lyfe app and its website collect, why, and the choices you have. Questions: {MAIL}.</p>
 
 <h2>What we collect</h2>
 <table><tr><th>Information</th><th>When</th><th>Why</th></tr>
@@ -63,7 +63,7 @@ privacy = f"""<h1>Privacy policy</h1><p class="meta">Effective {EFF}</p>
 <p>If this policy changes, we'll update the date at the top and, for important changes, tell players in the game.</p>"""
 
 terms = f"""<h1>Terms of use</h1><p class="meta">Effective {EFF}</p>
-<p>These terms apply when you play Lemon Lyfe. Lemon Lyfe ("we", "us") is made in Canada. By playing, you agree to these terms and to our <a href="/privacy">privacy policy</a>.</p>
+<p>These terms apply when you play Lemon Lyfe. Lemon Lyfe ("we", "us"), listed on Google Play under the developer name lemonlyfe, is made in Canada. By playing, you agree to these terms and to our <a href="/privacy">privacy policy</a>.</p>
 
 <h2>1. Who can play</h2>
 <p>You must be at least 13 years old. If you're under the age of majority where you live, a parent or guardian should review these terms with you.</p>
