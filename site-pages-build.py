@@ -54,7 +54,7 @@ privacy = f"""<h1>Privacy policy</h1><p class="meta">Effective {EFF}</p>
 <li>You can ask for a copy of your information, or ask us to correct it, by emailing {MAIL}. Canadian privacy law (PIPEDA) gives you these rights, and you can complain to the Office of the Privacy Commissioner of Canada.</li></ul>
 
 <h2>Children</h2>
-<p>Lemon Lyfe is meant for players 16 and older and isn't directed at children. If we learn that someone under 16 has an account, we'll delete it. Contact {MAIL} if you believe that's happened.</p>
+<p>Lemon Lyfe is for players 16 and older and isn't directed at children. When you first open the app, it asks for your birthdate. We don't store your birthdate: the app keeps only a note on your device that you're 16 or older, or the month you'll be able to play. If we learn that someone under 16 has an account, we'll delete it. Contact {MAIL} if you believe that's happened.</p>
 
 <h2>Security</h2>
 <p>Information travels between the game and our servers over encrypted connections (HTTPS), and the database only lets the game's servers change games in progress.</p>
@@ -195,7 +195,7 @@ landing = f"""<main>
 <div class="hero"><div class="art">{hero_svg}</div>
 <div><h1>Lemon Lyfe</h1><p class="tag">Life gave you lemons. Who's got the juice?</p>
 <p class="lede">Build your crew, run lemonade stands, and take over the block.</p>
-{store_button()}<p class="note">Free to play. {IOS_NOTE}</p></div></div>
+{store_button()}<p class="note">Free to play. For players 16 and older. {IOS_NOTE}</p></div></div>
 
 <section id="how"><h2>How it plays</h2><div class="cards">
 <div class="card"><span class="n">1</span><h3>Mark your territory</h3><p>Choose one of six crew bosses and place your recruits on neighbourhood corners.</p></div>
