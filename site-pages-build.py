@@ -23,7 +23,7 @@ EFF = "December 15, 2026"
 MAIL = '<a href="mailto:support@playlemonlyfe.com">support@playlemonlyfe.com</a>'
 
 privacy = f"""<h1>Privacy policy</h1><p class="meta">Effective {EFF}</p>
-<p>Lemon Lyfe ("we", "us") is a game made in Canada. This policy explains what information the Lemon Lyfe app and its website collect, why, and the choices you have. Questions: {MAIL}.</p>
+<p>Lemon Lyfe ("we", "us"), listed on Google Play under the developer name lemonlyfe, is a game made in Canada. This policy explains what information the Lemon Lyfe app and its website collect, why, and the choices you have. Questions: {MAIL}.</p>
 
 <h2>What we collect</h2>
 <table><tr><th>Information</th><th>When</th><th>Why</th></tr>
@@ -32,7 +32,7 @@ privacy = f"""<h1>Privacy policy</h1><p class="meta">Effective {EFF}</p>
 <tr><td>Your nickname</td><td>Only if you set one</td><td>To show other players who you are in lobbies and game lists.</td></tr>
 <tr><td>Gameplay</td><td>While you play</td><td>Your crew, moves, game settings, results and lifetime stats, so the game works and your stats show in My Account.</td></tr>
 <tr><td>Crash and diagnostic reports</td><td>If the app crashes (once crash reporting is added)</td><td>To find and fix bugs. These don't include your name or email.</td></tr>
-<tr><td>Advertising ID</td><td>When ads are shown (once ads are added)</td><td>Used by Google AdMob to show ads, measure them and prevent fraud.</td></tr></table>
+<tr><td>Advertising ID</td><td>When ads are shown in the app</td><td>Used by Google AdMob to show ads, measure them and prevent fraud.</td></tr></table>
 <p>We don't collect your location, contacts, photos, messages or payment details. There are no purchases in the game.</p>
 
 <h2>What other players can see</h2>
@@ -40,7 +40,7 @@ privacy = f"""<h1>Privacy policy</h1><p class="meta">Effective {EFF}</p>
 
 <h2>Who processes your information</h2>
 <ul><li><b>Google Firebase</b> (Google LLC) runs the game's sign-in, database and servers. Game data is stored in Google's Montréal, Canada data centre.</li>
-<li><b>Google AdMob</b> (Google LLC) shows ads once they are added. Google's use of information from ads is described in <a href="https://policies.google.com/technologies/partner-sites">How Google uses information from sites or apps that use its services</a>.</li>
+<li><b>Google AdMob</b> (Google LLC) shows the ads in the app. Google's use of information from ads is described in <a href="https://policies.google.com/technologies/partner-sites">How Google uses information from sites or apps that use its services</a>.</li>
 <li><b>GitHub</b> hosts the website.</li></ul>
 <p>We don't sell your personal information, and we don't share it with anyone else except where the law requires it.</p>
 
@@ -50,11 +50,11 @@ privacy = f"""<h1>Privacy policy</h1><p class="meta">Effective {EFF}</p>
 
 <h2>Your choices and rights</h2>
 <ul><li><b>Delete your account</b> at any time from My Account &gt; Delete my account, or see <a href="/delete-account">how to delete your account</a>. This deletes your player record, nickname, stats and sign-in. In games still running, a computer player takes over your crew under the name "Former player".</li>
-<li><b>Ads:</b> once ads are added, players in the EU and UK will be asked for consent first. On Android you can reset or delete your advertising ID in your phone's settings.</li>
+<li><b>Ads:</b> players in the EU and UK are asked for consent before ads are shown, and can change their choice any time from My Account &gt; Ad privacy choices. On Android you can reset or delete your advertising ID in your phone's settings.</li>
 <li>You can ask for a copy of your information, or ask us to correct it, by emailing {MAIL}. Canadian privacy law (PIPEDA) gives you these rights, and you can complain to the Office of the Privacy Commissioner of Canada.</li></ul>
 
 <h2>Children</h2>
-<p>Lemon Lyfe is meant for players 13 and older and isn't directed at children under 13. If we learn that a child under 13 has an account, we'll delete it. Contact {MAIL} if you believe that's happened.</p>
+<p>Lemon Lyfe is for players 16 and older and isn't directed at children. When you first open the app, it asks for your birthdate. We don't store your birthdate: the app keeps only a note on your device that you're 16 or older, or the month you'll be able to play. If we learn that someone under 16 has an account, we'll delete it. Contact {MAIL} if you believe that's happened.</p>
 
 <h2>Security</h2>
 <p>Information travels between the game and our servers over encrypted connections (HTTPS), and the database only lets the game's servers change games in progress.</p>
@@ -63,10 +63,10 @@ privacy = f"""<h1>Privacy policy</h1><p class="meta">Effective {EFF}</p>
 <p>If this policy changes, we'll update the date at the top and, for important changes, tell players in the game.</p>"""
 
 terms = f"""<h1>Terms of use</h1><p class="meta">Effective {EFF}</p>
-<p>These terms apply when you play Lemon Lyfe. Lemon Lyfe ("we", "us") is made in Canada. By playing, you agree to these terms and to our <a href="/privacy">privacy policy</a>.</p>
+<p>These terms apply when you play Lemon Lyfe. Lemon Lyfe ("we", "us"), listed on Google Play under the developer name lemonlyfe, is made in Canada. By playing, you agree to these terms and to our <a href="/privacy">privacy policy</a>.</p>
 
 <h2>1. Who can play</h2>
-<p>You must be at least 13 years old. If you're under the age of majority where you live, a parent or guardian should review these terms with you.</p>
+<p>You must be at least 16 years old. If you're under the age of majority where you live, a parent or guardian should review these terms with you.</p>
 
 <h2>2. Your account</h2>
 <p>You can play as a guest or sign in with Google. You're responsible for what happens under your account. You can delete it at any time; see <a href="/delete-account">how to delete your account</a>.</p>
@@ -195,7 +195,7 @@ landing = f"""<main>
 <div class="hero"><div class="art">{hero_svg}</div>
 <div><h1>Lemon Lyfe</h1><p class="tag">Life gave you lemons. Who's got the juice?</p>
 <p class="lede">Build your crew, run lemonade stands, and take over the block.</p>
-{store_button()}<p class="note">Free to play. {IOS_NOTE}</p></div></div>
+{store_button()}<p class="note">Free to play. For players 16 and older. {IOS_NOTE}</p></div></div>
 
 <section id="how"><h2>How it plays</h2><div class="cards">
 <div class="card"><span class="n">1</span><h3>Mark your territory</h3><p>Choose one of six crew bosses and place your recruits on neighbourhood corners.</p></div>
