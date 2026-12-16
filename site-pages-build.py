@@ -54,7 +54,7 @@ privacy = f"""<h1>Privacy policy</h1><p class="meta">Effective {EFF}</p>
 <li>You can ask for a copy of your information, or ask us to correct it, by emailing {MAIL}. Canadian privacy law (PIPEDA) gives you these rights, and you can complain to the Office of the Privacy Commissioner of Canada.</li></ul>
 
 <h2>Children</h2>
-<p>Lemon Lyfe is meant for players 13 and older and isn't directed at children under 13. If we learn that a child under 13 has an account, we'll delete it. Contact {MAIL} if you believe that's happened.</p>
+<p>Lemon Lyfe is meant for players 16 and older and isn't directed at children. If we learn that someone under 16 has an account, we'll delete it. Contact {MAIL} if you believe that's happened.</p>
 
 <h2>Security</h2>
 <p>Information travels between the game and our servers over encrypted connections (HTTPS), and the database only lets the game's servers change games in progress.</p>
@@ -66,7 +66,7 @@ terms = f"""<h1>Terms of use</h1><p class="meta">Effective {EFF}</p>
 <p>These terms apply when you play Lemon Lyfe. Lemon Lyfe ("we", "us"), listed on Google Play under the developer name lemonlyfe, is made in Canada. By playing, you agree to these terms and to our <a href="/privacy">privacy policy</a>.</p>
 
 <h2>1. Who can play</h2>
-<p>You must be at least 13 years old. If you're under the age of majority where you live, a parent or guardian should review these terms with you.</p>
+<p>You must be at least 16 years old. If you're under the age of majority where you live, a parent or guardian should review these terms with you.</p>
 
 <h2>2. Your account</h2>
 <p>You can play as a guest or sign in with Google. You're responsible for what happens under your account. You can delete it at any time; see <a href="/delete-account">how to delete your account</a>.</p>
