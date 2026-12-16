@@ -11,6 +11,9 @@ the policy pages and `app-ads.txt`; it no longer runs the game.
 - Build with `python3 src/build_standalone.py src/firebase_config.json`. It writes `build/game.html` (not committed).
 - The Android app (`app/`) runs that build for you: `cd app && npm run web` builds the game and copies it into the app.
   GitHub Actions does the same on every push to `main` that touches `src/` or `app/`.
+- Lemon Lyfe is for players 16 and older. On first open the app asks for a birthdate (`ageGate` in `src/ll_backend.js`),
+  before any guest account is made. Under-16s are blocked on that device until the month after they turn 16. The birthdate
+  is never stored or sent: the device keeps only `ll-age` in local storage (`16` or `u16:YYYY-MM`). Ads wait for the answer.
 
 ## The website
 
