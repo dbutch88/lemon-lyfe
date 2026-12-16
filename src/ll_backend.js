@@ -7,7 +7,7 @@
    ?mock=1 swaps Firebase for a localStorage backend, for testing on one machine. */
 window.LL=(()=>{
   const FB='https://www.gstatic.com/firebasejs/13.1.0/';
-  const qs=new URLSearchParams(location.search),MOCK=qs.has('mock');let LL_NICK=null;
+  const qs=new URLSearchParams(location.search),MOCK=qs.has('mock');let LL_NICK=null;const LL_REPORTED={};
   const ALPH='ABCDEFGHJKMNPQRSTUVWXYZ23456789',clean=s=>(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);
   let code=clean(qs.get('g')),raw=null,uid=null,acct=null;
   const LAST='ll-last-game';
@@ -105,7 +105,9 @@ window.LL=(()=>{
       /* My Account: lifetime stats (written by the server when games end) and nickname */
       myStats:async()=>{const t=await F.getDoc(F.doc(fs,'stats',uid));const g=await F.getDocs(F.query(F.collection(fs,'stats',uid,'games'),F.orderBy('endedAt','desc'),F.limit(5)));return{totals:t.exists()?t.data():null,recent:g.docs.map(d=>d.data())}},
       myNick:async()=>{const p=await F.getDoc(F.doc(fs,'profiles',uid));return p.exists()?p.data().nick||null:null},
-      setNick:async n=>{const Fn=await import(FB+'firebase-functions.js');return(await Fn.httpsCallable(Fn.getFunctions(appRef.app,'northamerica-northeast1'),'setNickname')({nick:n})).data}};
+      setNick:async n=>{const Fn=await import(FB+'firebase-functions.js');return(await Fn.httpsCallable(Fn.getFunctions(appRef.app,'northamerica-northeast1'),'setNickname')({nick:n})).data},
+      /* "Report name": the server saves it for review */
+      reportName:async(c,u)=>{const Fn=await import(FB+'firebase-functions.js');return(await Fn.httpsCallable(Fn.getFunctions(appRef.app,'northamerica-northeast1'),'reportName')({code:c,u})).data}};
   }
   function mockRaw(){
     let id=store.get('llmock-uid');if(!id||qs.has('fresh')){id='m'+Math.random().toString(36).slice(2,9);if(!qs.has('fresh'))store.set('llmock-uid',id)}
@@ -129,6 +131,7 @@ window.LL=(()=>{
       openGames:async()=>{const r=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i),m=k&&k.match(/^llmock:([A-Z0-9]+):game\/state$/);if(!m)continue;try{const o=JSON.parse(localStorage.getItem(k));if(o&&o.status==='lobby'&&o.pub!==false&&Object.keys(o.players||{}).length<(o.seats||6))r.push({code:m[1],obj:o})}catch(e){}}return r},
       myStats:async()=>qs.has('stats')?{totals:{played:12,wins:5,top2:8,conceded:1,alliances:6,loans:3,streak:2,bestStreak:3,bestRank:1,chars:{zuri:7,liam:3,kenji:2}},recent:[{won:true,rank:1,of:4,char:'zuri',mode:'points',len:'std',endedAt:Date.now()-864e5},{won:false,rank:3,of:4,char:'liam',mode:'points',len:'long',endedAt:Date.now()-3*864e5},{won:false,rank:2,of:3,char:'zuri',mode:'lcs',endedAt:Date.now()-6*864e5}]}:{totals:null,recent:[]},
       myNick:async()=>store.get('llmock-nick')||null,
+      reportName:async()=>({ok:true}),
       setNick:async n=>{if(n&&/f.?u.?c.?k|sh.?i.?t/i.test(n))return{ok:false,msg:"That name isn't allowed. Try another."};if(n&&n.trim().length<3)return{ok:false,msg:'Use at least 3 characters.'};store.set('llmock-nick',n||'');return{ok:true,nick:n||null}}};
   }
 
@@ -192,7 +195,7 @@ window.LL=(()=>{
           ${showF?`<div class="jfbox">${fRow('crews','Crews',[['any','Any'],['2','2'],['3','3'],['4','4'],['5','5'],['6','6']])}${fRow('type','Type',[['any','Any'],['points','Points'],['lcs','Last Crew']])}${fRow('len','Length',[['any','Any'],['std',G.len.std||'Standard'],['long',G.len.long||'Long'],['xl',G.len.xl||'XL']])}${fRow('turn','Turn time',[['any','Any'],['fast','≤ 5 min'],['mid','6–30 min'],['slow','30+ min']])}${fRow('rules','Rules',[['any','Any'],['basic','Basic'],['full','Full']])}${nF?`<button class="linkbtn small" data-ll="jclear">Clear filters</button>`:''}</div>`:''}
           ${games===null?'<p class="muted jempty">Looking for open games…</p>':gErr?`<p class="llmsg">${esc(gErr)}</p>`
             :!shown.length?`<div class="jempty"><p><b>${list.length?'No games match your filters.':'No open games right now.'}</b></p><p class="small muted">${list.length?'Try fewer filters, or start your own.':'Start one and others can join it.'}</p><button class="ttbtn go jnew" data-ll="new">New Game</button></div>`
-            :`<ul class="jlist">${shown.map(({g,i})=>{const b=G.boss(i.host.char);return `<li class="jgame"><div class="jtop">${G.av(i.host.char,40)}<div class="jwho"><b>${esc(i.host.name||'A crew')}</b><span class="small muted">${i.host.nick?esc(i.host.nick)+' · ':''}opened ${ago(i.age)}</span></div>
+            :`<ul class="jlist">${shown.map(({g,i})=>{const b=G.boss(i.host.char);return `<li class="jgame"><div class="jtop">${G.av(i.host.char,40)}<div class="jwho"><b>${esc(i.host.name||'A crew')}</b><span class="small muted">${i.host.nick?esc(i.host.nick)+' · ':''}opened ${ago(i.age)}${i.host.nick&&!i.mine?(LL_REPORTED[g.code+'/'+g.obj.hostId]?' · Reported':` · <button class="linkbtn jrep" data-ll="jreport" data-c="${esc(g.code)}" data-u="${esc(g.obj.hostId)}">Report</button>`):''}</span></div>
               <button class="btn primary lobbtn" data-ll="jgo" data-c="${esc(g.code)}">${i.mine?'Open':'Join'}</button></div>
               <div class="jtags"><span class="jtag seats">${i.n} of ${i.seats} crews</span><span class="jtag">${i.type==='points'?(G.len[i.len]||'Points'):'Last Crew Standing'}</span><span class="jtag">${esc(G.turn(i.mins))} turns</span><span class="jtag">${i.basic?'Basic':'Full'} rules</span>${i.news?'<span class="jtag">Market Days</span>':''}</div></li>`}).join('')}</ul>`}
           <details class="jcode" ${msg||joinVal?'open':''}><summary class="small">Have an invite code?</summary><div class="row" style="flex-wrap:nowrap"><input id="ll-code" class="llcode" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="ABCDE" value="${esc(joinVal)}"><button class="btn primary" data-ll="join">Join</button></div>${msg?`<p class="llmsg" role="status">${esc(msg)}</p>`:''}</details></div>`};
@@ -222,6 +225,7 @@ window.LL=(()=>{
         if(a==='jfilters'){showF=!showF;return draw()}
         if(a==='jf'){filt[b.dataset.k]=b.dataset.v;return draw()}
         if(a==='jclear'){Object.keys(filt).forEach(k=>filt[k]='any');return draw()}
+        if(a==='jreport'){const c=b.dataset.c,u=b.dataset.u;LL_REPORTED[c+'/'+u]=1;draw();raw.reportName(c,u).catch(()=>{});return}
         if(a==='jgo'){go(clean(b.dataset.c));done();return}
         if(a==='nicksave'){const v=document.getElementById('ll-nick').value.trim();nickBusy=true;nickMsg='';draw();
           try{const r=await raw.setNick(v||null);if(r&&r.ok){nick=r.nick;LL_NICK=r.nick;nickMsg=r.nick?'Saved. Your nickname shows in new and current lobbies.':'Nickname removed.'}else nickMsg=(r&&r.msg)||"Couldn't save that name."}
@@ -389,5 +393,7 @@ window.LL=(()=>{
   const leave=()=>{try{localStorage.removeItem(LAST)}catch(e){}location.href=location.pathname+(MOCK?'?mock=1':'')};
   /* Ask for ad consent (EU/UK) soon after the app opens, not in the middle of a game. */
   if(ads.available())setTimeout(()=>ads.start(),1500);
-  return{connect,fail,inviteHTML,invite,leave,tester:()=>testerP,code:()=>code,account:()=>acct,acctHTML,nick:()=>LL_NICK,ads};
+  /* Report a player's nickname (lobby screen). Remembered for this visit so the button shows "Reported". */
+  const report=(c,u)=>{LL_REPORTED[c+'/'+u]=1;return raw?raw.reportName(c,u).catch(()=>{}):Promise.resolve()};
+  return{connect,fail,inviteHTML,invite,leave,tester:()=>testerP,code:()=>code,account:()=>acct,acctHTML,nick:()=>LL_NICK,report,reported:(c,u)=>!!LL_REPORTED[c+'/'+u],ads};
 })();

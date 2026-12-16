@@ -61,3 +61,17 @@ To update later: `cd lemon-lyfe && git pull && (cd functions && npm ci) && fireb
 orders and requests, and each player can only read their own orders. `deploy.sh` doesn't publish rules: paste the
 file into Firebase console > Firestore > Rules, or run `firebase deploy --only firestore:rules --project lemon-lyfe`.
 Testers (who see the test controls) have a `testers/<player id>` document, added by hand in the console.
+
+## Nicknames
+
+Nicknames are checked on the server (`functions/names.js`): 3 to 16 characters, a profanity list that catches
+look-alike spellings, our own extra word list, an allow list for real names, and reserved names. Players can tap
+**Report** next to a nickname in a lobby or the Join Game list. Reports wait in the `reports` collection, and a name
+3 different players report is hidden straight away. To look after them, in Cloud Shell in the `functions` folder:
+
+    node moderate.js reports            # reported names, most reported first
+    node moderate.js reset "Name"       # take it off the player and block it for everyone
+    node moderate.js dismiss "Name"     # the name is fine: clear its reports
+    node moderate.js unblock "Name"     # let a blocked name be picked again
+
+(If it can't find credentials, run `gcloud auth application-default login` once.)

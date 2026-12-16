@@ -159,6 +159,14 @@ const rid = p => p + Math.random().toString(36).slice(2, 10);
 const intIn = (v, lo, hi, d) => { v = Math.round(Number(v)); return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d; };
 
 /* A new lobby from the settings a player picked. Every field is checked; anything odd falls back to the default. */
+// The lobby's daily turn time ("8:00 PM"): the phone's own wording if it's only a time, otherwise built here,
+// so nobody can put other words in it.
+function timeLabel(lab, min) {
+  lab = String(lab || '');
+  if (/^[0-9:.\s\u00a0\u202fapmAPM]{1,12}$/.test(lab) && /[0-9]/.test(lab)) return lab;
+  const m = intIn(min, 0, 1439, 1200), h = Math.floor(m / 60);
+  return `${h % 12 || 12}:${String(m % 60).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+}
 function newLobby(args, actor, now) {
   const a = args || {}, mode = a.mode === 'campaign' ? 'campaign' : 'game', gm = mode === 'game', lcs = gm && !!a.lcs;
   const lenSet = gm && !lcs && Object.prototype.hasOwnProperty.call(eng.LEN_BACKSTOP, a.lenSet) ? a.lenSet : (gm && !lcs ? 'std' : null);
@@ -168,7 +176,7 @@ function newLobby(args, actor, now) {
     gameId: rid(''), status: 'lobby', hostId: actor, mode, lcs, basic: !!a.basic,
     sudden: lcs && eng.SUDDEN_OPTS.includes(a.sudden) ? a.sudden : 0, lenSet, news: a.news !== false,
     turnMs: gm ? intIn(a.turnMs / 60000, 1, lcs ? 1440 : 720, 5) * 60000 : 0,
-    resolveMin: intIn(a.resolveMin, 0, 1439, 1200), resolveLabel: String(a.resolveLabel || '').slice(0, 12),
+    resolveMin: intIn(a.resolveMin, 0, 1439, 1200), resolveLabel: timeLabel(a.resolveLabel, a.resolveMin),
     maxDays, seats: intIn(a.seats, 2, 6, 4), pub: a.pub !== false, createdAt: now,
     players: { [actor]: { name: crewName(char), seat: now, char } },
   };

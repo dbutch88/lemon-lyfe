@@ -10,6 +10,7 @@ const { setGlobalOptions, logger } = require('firebase-functions/v2');
 const admin = require('firebase-admin');
 const { nextState, dueAt, applyAct, staleReason, KEEP_MIN, forgetPlayer, listable, gameRecords, addToTotals, applyNicks, newLobby, applyLobby, LOBBY_KINDS, readyFor } = require('./night');
 const { checkNick, cleanNick, nickKey } = require('./names');
+const { reportNick } = require('./moderation');
 const eng = require('./engine');
 const crypto = require('crypto');
 
@@ -79,7 +80,7 @@ exports.onState = onDocumentWritten('games/{code}/game/state', async ev => {
   if (state && state.gameId && state.status !== 'over') {
     const humans = Object.keys(state.players || {}).filter(u => state.players[u] && !state.players[u].bot && !state.players[u].ctrl);
     const profs = await Promise.all(humans.map(u => db.doc(`profiles/${u}`).get()));
-    const nicks = {}; humans.forEach((u, i) => { if (profs[i].exists && profs[i].data().nick) nicks[u] = profs[i].data().nick; });
+    const nicks = {}; humans.forEach((u, i) => { const n = profs[i].exists && profs[i].data().nick; if (n && !checkNick(n)) nicks[u] = n; });
     if (applyNicks(state, nicks)) {
       await db.runTransaction(async tx => {
         const cur = read(await tx.get(after.ref));
@@ -123,8 +124,9 @@ exports.setNickname = onCall(async req => {
   if (err) return { ok: false, msg: err };
   const nick = cleanNick(raw), key = nickKey(nick);
   const res = await db.runTransaction(async tx => {
-    const kref = db.doc(`nicknames/${key}`), pref = db.doc(`profiles/${uid}`);
-    const [k, p] = await Promise.all([tx.get(kref), tx.get(pref)]);
+    const kref = db.doc(`nicknames/${key}`), pref = db.doc(`profiles/${uid}`), bref = db.doc(`blockedNames/${key}`);
+    const [k, p, b] = await Promise.all([tx.get(kref), tx.get(pref), tx.get(bref)]);
+    if (b.exists) return { ok: false, msg: "That name isn't allowed. Try another." };
     if (k.exists && k.data().uid !== uid) return { ok: false, msg: 'Someone already has that name. Try another.' };
     const old = p.exists && p.data().nick;
     if (old && nickKey(old) !== key) tx.delete(db.doc(`nicknames/${nickKey(old)}`));
@@ -133,6 +135,16 @@ exports.setNickname = onCall(async req => {
     return { ok: true, nick };
   });
   if (res.ok) logger.info('nickname set', { uid });
+  return res;
+});
+
+// "Report name": a player flags someone's nickname. Reports wait in the reports collection
+// for you (see moderate.js); 3 different reporters hide the name straight away.
+exports.reportName = onCall(async req => {
+  const uid = req.auth && req.auth.uid;
+  if (!uid) throw new HttpsError('unauthenticated', 'Sign in first.');
+  const res = await reportNick(db, uid, req.data && req.data.code, req.data && req.data.u);
+  if (res.ok) logger.info('name reported', { code: req.data.code });
   return res;
 });
 
