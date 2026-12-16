@@ -109,7 +109,7 @@ console.log('all checks passed');
   assert(L.status === 'lobby' && L.hostId === 'h' && Object.keys(L.players).join() === 'h' && L.players.h.char === 'liam', 'new lobby built by the server only');
   assert(L.seats === 3 && L.lenSet === 'long' && L.turnMs === 600000 && L.maxDays === eng.LEN_BACKSTOP.long, 'settings kept');
   const W = newLobby({ seats: 99, turnMs: -5, char: '<b>', resolveLabel: 'x'.repeat(50), mode: 'campaign', maxDays: 1e9 }, 'h', 10);
-  assert(W.seats === 6 && W.turnMs === 0 && W.players.h.char === eng.CHARS[0].id && W.resolveLabel.length === 12 && W.maxDays === eng.CAMP_MAX, 'odd settings clamped');
+  assert(W.seats === 6 && W.turnMs === 0 && W.players.h.char === eng.CHARS[0].id && W.resolveLabel === '8:00 PM' && W.maxDays === eng.CAMP_MAX, 'odd settings clamped');
   let s = applyLobby(L, 'c', 'join', { char: 'zuri' }, 11);
   assert(s && s.players.c.name === "Zuri's Crew", 'join');
   assert(applyLobby(s, 'c', 'join', { char: 'zuri' }, 11) === null, 'no joining twice');
@@ -129,4 +129,15 @@ console.log('all checks passed');
   const rd = readyFor(g, [{ id: 'c', obj: { uid: 'c', gameId: g.gameId, day: g.day } }, { id: 'h', obj: { uid: 'x', gameId: g.gameId, day: g.day } }, { id: 'z', obj: { uid: 'z', gameId: 'old', day: g.day } }]);
   assert(rd.u.join() === 'c' && rd.day === g.day, 'ready list has only valid orders, no contents');
   console.log('lobby ok');
+}
+// nicknames: word list, allow list, and the lobby's time label
+{
+  const { checkNick } = require('./names'), { newLobby } = require('./night');
+  for (const n of ['fuck', 'f.u.c.k', 'phuck', 'HeilHitler', 'n4zi', 'kkk', 'x1488x', 'k y s', 'kill_your_self', 'wetback', 'p3do', 'sh1t'])
+    assert(checkNick(n), 'blocks ' + n);
+  for (const n of ['Dickson', 'Analise', 'Scunthorpe', 'Spice', 'Raccoon', 'Torpedo', 'Jazz', 'Phoenix', 'Nazir', 'Pakistan', 'Hancock', 'Lemon_Queen'])
+    assert(!checkNick(n), 'allows ' + n);
+  assert(newLobby({ resolveLabel: 'kys loser', resolveMin: 75 }, 'h', 1).resolveLabel === '1:15 AM', 'time label rebuilt when it has words');
+  assert(newLobby({ resolveLabel: '8:00 p.m.', resolveMin: 1200 }, 'h', 1).resolveLabel === '8:00 p.m.', 'phone time label kept');
+  console.log('nickname checks ok');
 }
